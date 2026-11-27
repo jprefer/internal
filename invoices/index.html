@@ -86,6 +86,25 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .hide{display:none!important}
 .login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
 .login-box{width:100%;max-width:360px;margin:0}
+
+@media (max-width:700px){
+  .tablewrap{overflow:visible;background:transparent;border:0}
+  table,tbody{display:block;min-width:0;width:100%}
+  thead{display:none}
+  tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+  tbody td{display:block;padding:0;border:0;text-align:left}
+  td.c-date::before,td.c-total::before{content:attr(data-label);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  td.c-inv{order:1;font-size:15px;font-weight:600;align-self:center}
+  td.c-status{order:2;justify-self:end;align-self:center}
+  td.c-cust{order:3;grid-column:1/-1;font-weight:600}
+  td.c-date{order:4}
+  td.c-total{order:5;grid-column:1/-1;font-size:20px;font-weight:600;text-align:left}
+  td.c-total::before{font-weight:400}
+  td.c-actions{order:6;grid-column:1/-1;margin-top:4px}
+  .actions{justify-content:stretch;gap:8px}
+  .actions .btn{flex:1 1 calc(50% - 8px);padding:11px 8px;font-size:14px;text-align:center}
+  .actions .btn.good,.actions .btn[data-a="unpay"]{flex:1 1 100%;order:-1;font-size:15px}
+}
 @media (prefers-reduced-motion:no-preference){.tile,.btn{transition:border-color .15s}}
 </style>
 </head>
@@ -323,12 +342,12 @@ function renderDashboard(){
   $('rows').innerHTML = shown.map(i=>{
     const s=statusOf(i), label=s==='paid'?'Paid'+(i.paidDate?' '+fmtShort(i.paidDate):''):(s==='overdue'?'Overdue':'Unpaid');
     return '<tr data-id="'+esc(i.id)+'">'+
-      '<td class="invno">'+esc(i.number)+'</td>'+
-      '<td>'+esc(i.customer&&i.customer.name)+(i.forText?'<div class="sub">'+esc(i.forText)+'</div>':'')+'</td>'+
-      '<td>'+esc(fmtShort(i.date))+'</td><td>'+esc(fmtShort(i.dueDate))+'</td>'+
-      '<td class="num">'+esc(money(invTotal(i)))+'</td>'+
-      '<td><span class="pill '+s+'">'+esc(label)+'</span></td>'+
-      '<td><div class="actions">'+
+      '<td class="invno c-inv" data-label="Invoice">'+esc(i.number)+'</td>'+
+      '<td class="c-cust" data-label="Customer">'+esc(i.customer&&i.customer.name)+(i.forText?'<div class="sub">'+esc(i.forText)+'</div>':'')+'</td>'+
+      '<td class="c-date" data-label="Issued">'+esc(fmtShort(i.date))+'</td><td class="c-date" data-label="Due">'+esc(fmtShort(i.dueDate))+'</td>'+
+      '<td class="num c-total" data-label="Total">'+esc(money(invTotal(i)))+'</td>'+
+      '<td class="c-status"><span class="pill '+s+'">'+esc(label)+'</span></td>'+
+      '<td class="c-actions"><div class="actions">'+
         (s==='paid'?'<button class="btn small" data-a="unpay">Mark unpaid</button>':'<button class="btn small good" data-a="pay">Mark paid</button>')+
         '<button class="btn small" data-a="pdf">PDF</button>'+
         '<button class="btn small" data-a="edit">Edit</button>'+
