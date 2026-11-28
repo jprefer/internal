@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BV Events Invoices</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: top bar with two views (Dashboard, New invoice); dashboard is summary tiles over a filterable table; form is a single column that mirrors the PDF. */
 :root{
-  --bg:#f5f6f8; --surface:#ffffff; --ink:#15202b; --muted:#5d6b7a; --line:#dde2e8;
-  --accent:#1d3557; --accent-ink:#ffffff; --good:#1f7a4d; --good-bg:#e3f3ea; --warn:#a15c00; --warn-bg:#fdf0d8; --bad:#b3261e; --bad-bg:#fbe4e2;
-  --font:'IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --bg:#f1e7e7; --surface:#ffffff; --ink:#151515; --muted:#6b5a57; --line:#e3d3d1;
+  --accent:#84635d; --accent-ink:#ffffff; --good:#1f7a4d; --good-bg:#e3f3ea; --warn:#a15c00; --warn-bg:#fdf0d8; --bad:#b3261e; --bad-bg:#fbe4e2;
+  --font:'Montserrat','IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#10161d; --surface:#18212b; --ink:#e8edf2; --muted:#98a6b5; --line:#2a3644;
-    --accent:#7fa6e0; --accent-ink:#0d1520; --good:#58c58c; --good-bg:#16321f; --warn:#e6b25a; --warn-bg:#3a2d12; --bad:#f08a82; --bad-bg:#3d1c1a; color-scheme:dark;
+    --bg:#151515; --surface:#201c1b; --ink:#f1e7e7; --muted:#b5a29f; --line:#3a3130;
+    --accent:#c9a29b; --accent-ink:#151515; --good:#58c58c; --good-bg:#16321f; --warn:#e6b25a; --warn-bg:#3a2d12; --bad:#f08a82; --bad-bg:#3d1c1a; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#10161d; --surface:#18212b; --ink:#e8edf2; --muted:#98a6b5; --line:#2a3644;
-  --accent:#7fa6e0; --accent-ink:#0d1520; --good:#58c58c; --good-bg:#16321f; --warn:#e6b25a; --warn-bg:#3a2d12; --bad:#f08a82; --bad-bg:#3d1c1a; color-scheme:dark;
+  --bg:#151515; --surface:#201c1b; --ink:#f1e7e7; --muted:#b5a29f; --line:#3a3130;
+  --accent:#c9a29b; --accent-ink:#151515; --good:#58c58c; --good-bg:#16321f; --warn:#e6b25a; --warn-bg:#3a2d12; --bad:#f08a82; --bad-bg:#3d1c1a; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
