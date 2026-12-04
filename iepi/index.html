@@ -330,6 +330,7 @@ async function runImport(dry) {
     let h = `<p><b>${dry ? 'Preview' : 'Done'}:</b> ${s.added} new, ${s.updated} updated, ${s.unchanged} unchanged${s.dupesInFile ? `, ${s.dupesInFile} repeated rows in the file` : ''}.</p>`;
     if (s.newPeople.length) h += `<p><b>New:</b> ${s.newPeople.map(esc).join('; ')}</p>`;
     if (s.sampleChanges.length) h += '<p><b>Changes</b></p>' + tableHtml(['Ref', 'Field', 'From', 'To'], s.sampleChanges.map(c => [c.ref, c.field, c.from, c.to]), true);
+    if (s.regTypes) { h += `<p>RegType filled in for ${s.regTypes.filled} people.</p>`; if (s.regTypes.unknown.length) h += `<p class="err"><b>Left blank, code not in the Codes tab or no default RegType:</b> ${s.regTypes.unknown.map(esc).join(', ')}</p>`; }
     if (s.missing.length) h += `<p class="err"><b>In the sheet but not in this file (possible cancels):</b> ${s.missing.map(esc).join(', ')}</p>`;
     $('#impOut').innerHTML = h;
     if (dry) { $('#go').disabled = false; $('#prev').disabled = false; }
@@ -401,7 +402,7 @@ function vCodes(m) {
   $('#addc').onclick = () => addRow();
   $('#sc').onclick = async () => {
     const rows = [...body.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('input,select')].map(i => i.value));
-    try { await api('saveCodes', { rows }); toast('Codes saved'); await load(); } catch (e) { toast(e.message, 4000); }
+    try { const r = await api('saveCodes', { rows }); const u = r.regTypes && r.regTypes.unknown.length; toast('Codes saved. RegType filled for ' + (r.regTypes ? r.regTypes.filled : 0) + (u ? '. Left blank, unknown code: ' + r.regTypes.unknown.join(', ') : ''), u ? 7000 : 2500); await load(); } catch (e) { toast(e.message, 4000); }
   };
   $('#sp').onclick = async () => {
     try { await api('savePricing', { cutoff: $('#pc').value, prices: { earlyMember: $('#p1').value, earlyNon: $('#p2').value, regMember: $('#p3').value, regNon: $('#p4').value } }); toast('Pricing saved'); await load(); }
