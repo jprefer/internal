@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BV Events Internal</title>
+<style>
+  :root { --ink:#1f2a37; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --accent:#1d4e89; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:28px 20px; text-align:center; }
+  header h1 { margin:0; font-size:24px; }
+  header p { margin:6px 0 0; color:var(--muted); font-size:14px; }
+  main { max-width:900px; margin:0 auto; padding:24px 16px 48px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:28px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+  a.card { display:block; background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; text-decoration:none; color:inherit; transition:box-shadow .15s, border-color .15s; }
+  a.card:hover { border-color:var(--accent); box-shadow:0 2px 10px rgba(0,0,0,.08); }
+  a.card strong { display:block; font-size:16px; color:var(--accent); margin-bottom:4px; }
+  a.card span { font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>BV Events Internal</h1>
+  <p>Tools for the team. Pick one below.</p>
+</header>
+<main id="app"></main>
+<script>
+// To add a tool, add one line to the right group. Paths are relative to this page.
+const GROUPS = [
+  { name: 'STEP NY', items: [
+    { title: 'IEPI 2027 Registrations', desc: 'Registrants, imports, sponsors, badges', href: 'iepi/' }
+  ]},
+  { name: 'BV Events', items: [
+    { title: 'Invoices', desc: 'Create invoices and track paid or unpaid', href: 'invoices/' },
+    { title: 'Name Badges', desc: 'Print event badges', href: 'https://badges.bveventsgroup.com' }
+  ]}
+];
+const app = document.getElementById('app');
+GROUPS.forEach(g => {
+  const h = document.createElement('h2'); h.textContent = g.name; app.appendChild(h);
+  const grid = document.createElement('div'); grid.className = 'grid';
+  g.items.forEach(i => {
+    const a = document.createElement('a'); a.className = 'card'; a.href = i.href;
+    const s = document.createElement('strong'); s.textContent = i.title;
+    const d = document.createElement('span'); d.textContent = i.desc;
+    a.append(s, d); grid.appendChild(a);
+  });
+  app.appendChild(grid);
+});
+</script>
+</body>
+</html>

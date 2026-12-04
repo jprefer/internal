@@ -4,38 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>BV Events Internal</title>
+<title>BV Events Team Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1f2a37; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --accent:#1d4e89; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:#fff; border-bottom:1px solid var(--line); padding:28px 20px; text-align:center; }
-  header h1 { margin:0; font-size:24px; }
-  header p { margin:6px 0 0; color:var(--muted); font-size:14px; }
-  main { max-width:900px; margin:0 auto; padding:24px 16px 48px; }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:28px 0 10px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
-  a.card { display:block; background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; text-decoration:none; color:inherit; transition:box-shadow .15s, border-color .15s; }
-  a.card:hover { border-color:var(--accent); box-shadow:0 2px 10px rgba(0,0,0,.08); }
-  a.card strong { display:block; font-size:16px; color:var(--accent); margin-bottom:4px; }
-  a.card span { font-size:13px; color:var(--muted); }
+:root{--navy:#84635d;--navy2:#151515;--bg:#f1e7e7;--ink:#151515;--mute:#6b5a57;--line:#e3d3d1}
+*{box-sizing:border-box}
+body{margin:0;font-family:Montserrat,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:linear-gradient(135deg,var(--navy2),#2a2220 55%,var(--navy));color:#fff;text-align:center;padding:44px 16px 72px}
+.logo{display:block;margin:0 auto 16px;max-width:200px;max-height:120px;width:auto;height:auto;background:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:.01em}
+header p{margin:0;opacity:.85;font-size:16px}
+main{max-width:760px;margin:-40px auto 0;padding:0 16px 48px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute);margin:26px 4px 10px}
+main > h2:first-child{margin-top:0;color:#fff;opacity:.9}
+.grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:600px){.grid{grid-template-columns:1fr 1fr}}
+a.tool{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 20px;color:inherit;text-decoration:none;box-shadow:0 2px 10px rgba(21,21,21,.06);transition:transform .12s,box-shadow .12s,border-color .12s}
+a.tool:hover,a.tool:focus-visible{transform:translateY(-2px);border-color:var(--navy);box-shadow:0 8px 22px rgba(21,21,21,.14);outline:none}
+.icon{width:44px;height:44px;border-radius:12px;background:#f1e7e7;color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px}
+a.tool b{display:block;font-size:18px;margin-bottom:4px}
+a.tool span{color:var(--mute);font-size:14px;line-height:1.4}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 28px}
 </style>
 </head>
 <body>
 <header>
-  <h1>BV Events Internal</h1>
-  <p>Tools for the team. Pick one below.</p>
+<img class="logo" src="https://www.bveventsgroup.com/images/belavienosquarelogosmall.png" alt="BV Events" onerror="this.style.display='none'">
+<h1>BV Events Team Tools</h1>
+<p>Everything the team needs in one place.</p>
 </header>
 <main id="app"></main>
+<footer>BV Events Group</footer>
 <script>
 // To add a tool, add one line to the right group. Paths are relative to this page.
 const GROUPS = [
   { name: 'STEP NY', items: [
-    { title: 'IEPI 2027 Registrations', desc: 'Registrants, imports, sponsors, badges', href: 'iepi/' }
+    { icon: '🎟️', title: 'IEPI 2027 Registrations', desc: 'Registrants, imports, sponsors, board report, badges.', href: 'iepi/' }
   ]},
   { name: 'BV Events', items: [
-    { title: 'Invoices', desc: 'Create invoices and track paid or unpaid', href: 'invoices/' },
-    { title: 'Name Badges', desc: 'Print event badges', href: 'https://badges.bveventsgroup.com' }
+    { icon: '🧾', title: 'Invoices', desc: 'Create PDF invoices and track paid and unpaid.', href: 'invoices/' },
+    { icon: '🏷️', title: 'Badges', desc: 'Print event badges.', href: 'https://badges.bveventsgroup.com' }
   ]}
 ];
 const app = document.getElementById('app');
@@ -43,10 +51,11 @@ GROUPS.forEach(g => {
   const h = document.createElement('h2'); h.textContent = g.name; app.appendChild(h);
   const grid = document.createElement('div'); grid.className = 'grid';
   g.items.forEach(i => {
-    const a = document.createElement('a'); a.className = 'card'; a.href = i.href;
-    const s = document.createElement('strong'); s.textContent = i.title;
+    const a = document.createElement('a'); a.className = 'tool'; a.href = i.href;
+    const ic = document.createElement('div'); ic.className = 'icon'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = i.icon;
+    const t = document.createElement('b'); t.textContent = i.title;
     const d = document.createElement('span'); d.textContent = i.desc;
-    a.append(s, d); grid.appendChild(a);
+    a.append(ic, t, d); grid.appendChild(a);
   });
   app.appendChild(grid);
 });
