@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEPI 2027 Registrations</title>
+<style>
+  :root { --navy:#1f3a5f; --gold:#8a5a00; --green:#2f6b3a; --line:#d9dee5; --bg:#f5f7fa; --red:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; color:#1b2430; background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; font-weight:600; }
+  header .sp { flex:1; }
+  header a, header button.link { color:#cfe0f5; font-size:13px; background:none; border:0; cursor:pointer; text-decoration:underline; }
+  nav { background:#fff; border-bottom:1px solid var(--line); display:flex; gap:2px; padding:0 14px; overflow-x:auto; }
+  nav button { background:none; border:0; padding:12px 14px; font-size:14px; cursor:pointer; color:#4a5565; border-bottom:3px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--navy); border-bottom-color:var(--navy); font-weight:600; }
+  main { padding:18px 20px 60px; max-width:1500px; margin:0 auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .stat b { display:block; font-size:22px; color:var(--navy); }
+  .stat span { color:#5b6678; font-size:12px; }
+  table { border-collapse:collapse; width:100%; background:#fff; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; font-size:13px; }
+  th { background:#eef2f7; position:sticky; top:0; z-index:1; cursor:pointer; white-space:nowrap; }
+  tr.click:hover { background:#f0f5ff; cursor:pointer; }
+  .scroll { overflow:auto; max-height:68vh; border:1px solid var(--line); border-radius:8px; }
+  input, select, textarea, button.btn { font:inherit; padding:7px 9px; border:1px solid #b9c2cf; border-radius:6px; background:#fff; }
+  button.btn { cursor:pointer; background:var(--navy); color:#fff; border-color:var(--navy); }
+  button.btn.alt { background:#fff; color:var(--navy); }
+  button.btn:disabled { opacity:.5; cursor:default; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#e8eef6; }
+  .tag.bad { background:#fde7e5; color:var(--red); } .tag.ok { background:#e3f3e6; color:var(--green); } .tag.warn { background:#fff1d6; color:var(--gold); }
+  .muted { color:#6b7585; }
+  #gate { max-width:420px; margin:80px auto; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#1b2430; color:#fff; padding:10px 16px; border-radius:8px; display:none; z-index:20; }
+  #drawer { position:fixed; top:0; right:0; width:min(560px,100%); height:100%; background:#fff; border-left:1px solid var(--line); box-shadow:-6px 0 20px rgba(0,0,0,.12); padding:18px; overflow:auto; display:none; z-index:10; }
+  #drawer dl { display:grid; grid-template-columns:170px 1fr; gap:4px 10px; margin:0 0 14px; }
+  #drawer dt { color:#6b7585; } #drawer dd { margin:0; word-break:break-word; }
+  .edit { background:#fff8e8; border:1px solid #ecd9a8; border-radius:8px; padding:12px; margin-bottom:14px; }
+  .edit label { display:block; margin:6px 0 2px; font-weight:600; font-size:12px; }
+  .edit input, .edit select, .edit textarea { width:100%; }
+  h2 { margin:0 0 10px; font-size:16px; }
+  .err { color:var(--red); }
+  /* color coding, same as the board spreadsheet: green = STEP members, blue = non-members, purple = booth reps, speakers and special */
+  :root { --mem:#4EA72E; --memBg:#eef7e9; --non:#156082; --nonBg:#e8f2f7; --boo:#A02B93; --booBg:#f7ebf6; }
+  tr.g-m td:first-child { box-shadow:inset 4px 0 0 var(--mem); } tr.g-n td:first-child { box-shadow:inset 4px 0 0 var(--non); } tr.g-b td:first-child { box-shadow:inset 4px 0 0 var(--boo); }
+  tr.g-m { background:var(--memBg); } tr.g-n { background:var(--nonBg); } tr.g-b { background:var(--booBg); }
+  tr.click.g-m:hover { background:#dff0d6; } tr.click.g-n:hover { background:#d4e8f1; } tr.click.g-b:hover { background:#f0d9ee; }
+  .pill { display:inline-block; padding:1px 9px; border-radius:10px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .pill.m { background:var(--mem); } .pill.n { background:var(--non); } .pill.b { background:var(--boo); } .pill.x { background:#6b7585; }
+  .stat.s-m { border-top:4px solid var(--mem); } .stat.s-n { border-top:4px solid var(--non); } .stat.s-b { border-top:4px solid var(--boo); } .stat.s-e { border-top:4px solid #d99a1e; } .stat.s-r { border-top:4px solid var(--navy); } .stat.s-d { border-top:4px solid #2f6b3a; }
+  .stat.s-m b { color:#2f7d14; } .stat.s-n b { color:var(--non); } .stat.s-b b { color:var(--boo); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:12px; color:#4a5565; margin-bottom:10px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; }
+  .card.c-pace { border-left:5px solid var(--navy); }
+  @media print { header, nav, .bar { display:none; } }
+</style>
+</head>
+<body>
+
+<div id="gate" class="card">
+  <h2>IEPI 2027 Registrations</h2>
+  <p class="muted">Enter the access key.</p>
+  <div class="bar"><input id="keyInput" type="password" placeholder="Access key" style="flex:1"><button class="btn" id="keyGo">Open</button></div>
+  <div id="gateErr" class="err"></div>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <h1>STEP NY IEPI 2027 Registrations</h1>
+    <span class="sp"></span>
+    <span id="asof" class="muted" style="color:#b8c7dc"></span>
+    <button class="link" id="refresh">Refresh</button>
+    <a id="sheetLink" target="_blank" rel="noopener">Open sheet</a>
+    <button class="link" id="lock">Lock</button>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<div id="drawer"></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+/* ======== settings ======== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbynyuAp6MfJ9uNe5pz3ZGDj0mKK-Bxz5OWVmwyGxKeHdkigc-4oEYbgo1qdP_tbrG7S/exec';   // Apps Script web app URL (ends in /exec)
+
+/* ======== helpers ======== */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = n => (n === '' || n == null || isNaN(n)) ? '' : '$' + Number(n).toLocaleString('en-US');
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
+
+async function api(action, extra = {}) {
+  const key = sessionStorage.getItem('iepiKey') || '';
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key, action }, extra)) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Request failed');
+  return j.data;
+}
+
+/* CSV parser: handles quotes, doubled quotes, commas and line breaks inside quotes */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = []; let row = [], field = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+      else field += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(field); rows.push(row); row = []; field = ''; }
+    else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ''));
+}
+/* the ClubExpress export has two "Country" columns: the first is the billing country, the second is where they live */
+function csvToObjects(text) {
+  const rows = parseCSV(text);
+  if (rows.length < 2) return [];
+  const seen = {};
+  const heads = rows[0].map(h => {
+    h = h.trim(); seen[h] = (seen[h] || 0) + 1;
+    return (h === 'Country' && seen[h] === 1) ? 'Country (Billing)' : h;
+  });
+  return rows.slice(1).map(r => { const o = {}; heads.forEach((h, i) => { o[h] = (r[i] || '').trim(); }); return o; })
+             .filter(o => o['Trans. Ref. Num.'] !== '');
+}
+
+/* ======== state ======== */
+let D = null, sponsors = null, tab = 'Summary';
+const TABS = ['Summary', 'Registrants', 'Import', 'Sponsors', 'Last year', 'Board report', 'Codes & Pricing', 'Payments', 'Cancels', 'RSVP', 'Badges'];
+const idx = (t, h) => t.headers.indexOf(h);
+const reg = () => D.registrants;
+const asObj = (t, r) => { const o = {}; t.headers.forEach((h, i) => o[h] = r[i]); return o; };
+
+async function load() {
+  D = await api('load');
+  $('#sheetLink').href = D.sheetUrl;
+  $('#asof').textContent = 'Loaded ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  render();
+}
+
+/* ======== gate ======== */
+async function unlock(key) {
+  sessionStorage.setItem('iepiKey', key);
+  try { await load(); $('#gate').style.display = 'none'; $('#app').style.display = 'block'; }
+  catch (e) { sessionStorage.removeItem('iepiKey'); $('#gateErr').textContent = e.message; }
+}
+$('#keyGo').onclick = () => unlock($('#keyInput').value.trim());
+$('#keyInput').onkeydown = e => { if (e.key === 'Enter') $('#keyGo').click(); };
+$('#lock').onclick = () => { sessionStorage.removeItem('iepiKey'); location.reload(); };
+$('#refresh').onclick = () => load().then(() => toast('Refreshed')).catch(e => toast(e.message));
+if (sessionStorage.getItem('iepiKey')) unlock(sessionStorage.getItem('iepiKey'));
+
+/* ======== nav ======== */
+function renderNav() {
+  $('#nav').innerHTML = TABS.map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t}</button>`).join('');
+  $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+}
+function render() {
+  renderNav(); closeDrawer();
+  const m = $('#main'); m.innerHTML = '';
+  ({ 'Summary': vSummary, 'Registrants': vRegistrants, 'Import': vImport, 'Sponsors': vSponsors, 'Last year': vLastYear, 'Board report': vBoard,
+     'Codes & Pricing': vCodes, 'Payments': () => vTable('Payments', D.payments), 'Cancels': () => vTable('Cancels', D.cancels),
+     'RSVP': () => vTable('Pre-Institute RSVP', D.rsvp), 'Badges': vBadges })[tab](m);
+}
+
+
+/* ======== Board report (Excel download) ======== */
+function boardRows(tb) {
+  const i = h => tb.headers.indexOf(h);
+  return tb.rows.filter(r => String(r[i('Status')]) === 'Paid').map(r => ({
+    d: String(r[i('Date/Time')] || '').slice(0, 10),
+    reg: String(r[i('RegType')] || 'REGISTRANT').toUpperCase(),
+    type: String(r[i('Registrant Type')] || '').trim() || 'Other',
+    net: Number(r[i('NetPrice')]) || 0,
+    first: r[i('First Name')], last: r[i('Last Name')], email: r[i('Email')], company: r[i('Company')] }));
+}
+function buildBoardBook(D, today) {
+  const wb = XLSX.utils.book_new();
+  const ACC = '_("$"* #,##0_);_("$"* \\(#,##0\\);_("$"* "-"??_);_(@_)';
+  // one styled cell: o = { f: font name, sz, b, c: text color, bg: fill color, z: number format, al: alignment }
+  const S = (v, o) => {
+    o = o || {};
+    const c = (typeof v === 'number') ? { t: 'n', v: v } : { t: 's', v: String(v == null ? '' : v) };
+    if (o.z) c.z = o.z;
+    c.s = { font: { name: o.f || 'Calibri', sz: o.sz || 11, bold: !!o.b, color: { rgb: o.c || '000000' } } };
+    if (o.bg) c.s.fill = { patternType: 'solid', fgColor: { rgb: o.bg } };
+    if (o.al) c.s.alignment = { horizontal: o.al };
+    return c;
+  };
+  const now = boardRows(D.registrants), lastAll = boardRows(D.last2026full);
+  const cutLast = ymd(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+  const last = lastAll.filter(r => r.d <= cutLast);
+  const asOf = today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const GRAY = 'E8E8E8';
+
+  // RegRev (Calibri 11, bold headings and subtotals, accounting dollars)
+  const rr = [[S('Registration Revenue', { sz: 12 })], [S('As of ' + asOf)], [],
+    [S(''), S(''), S(''), S(''), S('Last year (' + cutLast + ')', { b: true }), S('')],
+    ['RegType', 'Registrant Type', '#', 'Sum', '#', 'Sum'].map(v => S(v, { b: true }))];
+  const count = (rows, reg, type) => { const x = rows.filter(r => r.reg === reg && (!type || r.type === type)); return [x.length, x.reduce((a, r) => a + r.net, 0)]; };
+  const types = [...new Set(now.concat(last).map(r => r.type))].sort((a, b) => (a === 'STEP Members' ? -1 : b === 'STEP Members' ? 1 : a.localeCompare(b)));
+  const nums = (vals, o) => vals.map((v, k) => S(v, Object.assign({}, o, k % 2 ? { z: ACC } : {})));
+  let tot = [0, 0, 0, 0];
+  ['REGISTRANT', 'SPEAKER', 'SPONSOR', 'SPECIAL'].forEach(reg => {
+    const sub = [0, 0, 0, 0]; let any = false;
+    types.forEach(t => {
+      const a = count(now, reg, t), b = count(last, reg, t);
+      if (!a[0] && !b[0]) return; any = true;
+      rr.push([S(reg), S(t)].concat(nums([a[0], a[1], b[0], b[1]], {})));
+      [a[0], a[1], b[0], b[1]].forEach((v, k) => { sub[k] += v; tot[k] += v; });
+    });
+    if (any) { rr.push([S(''), S('')].concat(nums(sub, { b: true }))); rr.push([]); }
+  });
+  rr.push([S(''), S('')].concat(nums(tot, { b: true, f: 'Aptos Narrow', sz: 14 })));
+  const w1 = XLSX.utils.aoa_to_sheet(rr); w1['!cols'] = [{ wch: 19 }, { wch: 15 }, { wch: 8 }, { wch: 16 }, { wch: 8 }, { wch: 16 }];
+  XLSX.utils.book_append_sheet(wb, w1, 'RegRev');
+
+  // Budget (Arial 10, bold section and total rows, gray 2026 Actual column like the old 2025 Actuals column)
+  const src = D.budget || [];
+  const boldRow = l => /^(INCOME|EXPENSES|Total |Net Income|Line$|IEPI)/.test(String(l || ''));
+  const w2rows = src.map((r, i) => {
+    const bold = boldRow(r[0]) || i === 0;
+    return [0, 1, 2, 3, 4].map(k => {
+      let v = r[k]; const isNum = v !== '' && v != null && typeof v !== 'string' && !isNaN(Number(v));
+      if (typeof v === 'string' && /^#/.test(v)) v = 'n/a';
+      const o = { f: 'Arial', sz: 10, b: bold };
+      if (k === 1 && i >= 3) o.bg = GRAY;
+      if (k === 4 && isNum) return S(Number(v), Object.assign(o, { z: '0%' }));
+      if (k > 0 && k < 4 && isNum) return S(Number(v), Object.assign(o, { z: /^Net Income/.test(r[0]) ? '"$"#,##0_);[Red]\\("$"#,##0\\)' : ACC }));
+      return S(v == null ? '' : v, o);
+    });
+  });
+  const w2 = XLSX.utils.aoa_to_sheet(w2rows); w2['!cols'] = [{ wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 12 }];
+  XLSX.utils.book_append_sheet(wb, w2, 'Budget');
+
+  // Details (Calibri 12; green members, blue non-members, purple booth reps and speakers)
+  const lists = [['STEP MEMBER REGISTRATIONS', r => r.reg === 'REGISTRANT' && r.type === 'STEP Members', '4EA72E', '00B050'],
+    ['NON STEP MEMBER REGISTRATIONS', r => r.reg === 'REGISTRANT' && r.type !== 'STEP Members', '156082', '0070C0'],
+    ['BOOTH REPS / SPEAKERS / SPECIAL', r => r.reg !== 'REGISTRANT', 'A02B93', '7030A0']];
+  const dt = []; const totals = []; const body = [];
+  lists.forEach(([title, f, col, colTot]) => {
+    const rows = now.filter(f).sort((x, y) => String(x.last).toLowerCase().localeCompare(String(y.last).toLowerCase()) || String(x.first).toLowerCase().localeCompare(String(y.first).toLowerCase()));
+    const o = { sz: 12, c: col };
+    body.push([S(''), S(title, Object.assign({ b: true }, o))]);
+    rows.forEach((r, k) => body.push([S(k + 1, Object.assign({ f: 'Aptos Narrow' }, o)), S(r.first, o), S(r.last, o), S(r.email, o), S(r.company, o)]));
+    const to = { sz: 12, b: true, c: colTot, bg: GRAY };
+    body.push([S('', to), S(title.replace(' / SPECIAL', '') + ' TOTAL', to), S(rows.length, to), S('', to), S('', to)]);
+    body.push([]);
+    totals.push(rows.length);
+  });
+  const hd = { sz: 12, b: true };
+  dt.push([S(''), S('22nd ANNUAL INTERNATIONAL ESTATE PLANNING INSTITUTE', Object.assign({ f: 'Aptos Narrow' }, hd)), S(''), S('March 2027 - Hilton Midtown NYC', Object.assign({ f: 'Aptos Narrow' }, hd))]);
+  dt.push([S(''), S(''), S('as of ' + asOf, { sz: 12, b: true, bg: 'FBE3D6' }), S(totals.reduce((a, c) => a + c, 0), { sz: 12, b: true, bg: 'FBE3D6', al: 'left' })]);
+  const w3 = XLSX.utils.aoa_to_sheet(dt.concat(body)); w3['!cols'] = [{ wch: 4 }, { wch: 44 }, { wch: 28 }, { wch: 38 }, { wch: 34 }];
+  XLSX.utils.book_append_sheet(wb, w3, 'Details');
+  return wb;
+}
+function vBoard(m) {
+  const hasLast = D.last2026full && D.last2026full.rows.length, hasBudget = D.budget && D.budget.length;
+  m.innerHTML = `<div class="card"><h2>Board report</h2>
+    <p class="muted">Downloads an Excel file with three tabs: RegRev (counts and revenue by type, against the same date last year), Budget (from the Budget tab on the sheet) and Details (the registrant lists). Only paid registrations are counted. It uses the numbers as of your last Refresh.</p>
+    ${hasLast && hasBudget ? '' : '<p class="err">Update Code.gs in Apps Script and redeploy so the page can read last year and the Budget tab.</p>'}
+    <p><button class="btn" id="bdl" ${hasLast && hasBudget ? '' : 'disabled'}>Download board report</button></p></div>`;
+  $('#bdl').onclick = () => {
+    if (typeof XLSX === 'undefined') { toast('The Excel library did not load. Check your connection and reload.', 5000); return; }
+    const t = new Date();
+    XLSX.writeFile(buildBoardBook(D, t), 'IEPI 2027 Board Report ' + ymd(t) + '.xlsx');
+  };
+}
+
+/* ======== Summary ======== */
+function vSummary(m) {
+  const t = reg(); const n = t.rows.length;
+  const flags = { fee: t.rows.filter(r => r[idx(t, 'Fee Check')] === 'CHECK').length,
+                  code: t.rows.filter(r => r[idx(t, 'CodeDiscount')] === 'CODE?').length,
+                  dupe: t.rows.filter(r => r[idx(t, 'Dupe?')] === 'DUPE').length,
+                  nocode: t.rows.filter(r => !r[idx(t, 'RegType')]).length };
+  let html = paceCard() + '<div class="grid" style="margin-top:16px">';
+  D.summary.slice(2).forEach(r => { if (r[0]) html += `<div class="stat ${statClass(r[0])}"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`; });
+  html += '</div>';
+  html += `<div class="card" style="margin-top:16px"><h2>Needs attention</h2>
+    <p>${flags.nocode ? `<span class="tag warn">${flags.nocode} with no RegType set</span> ` : ''}
+    ${flags.code ? `<span class="tag bad">${flags.code} unknown codes</span> ` : ''}
+    ${flags.fee ? `<span class="tag warn">${flags.fee} fee does not match list price</span> ` : ''}
+    ${flags.dupe ? `<span class="tag bad">${flags.dupe} duplicate emails</span> ` : ''}
+    ${(!flags.nocode && !flags.code && !flags.fee && !flags.dupe) ? '<span class="tag ok">All clear</span>' : ''}</p>
+    <p class="muted">${n} registrations in the sheet. Last import: ${D.log.rows.length ? esc(D.log.rows[D.log.rows.length - 1][0].replace('T', ' ')) : 'none yet'}.</p></div>`;
+  m.innerHTML = html;
+}
+
+
+/* ======== Pace vs last year ======== */
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function paceRows(tb) {
+  const i = h => tb.headers.indexOf(h);
+  return tb.rows.filter(r => String(r[i('Status')]) === 'Paid' && r[i('Date/Time')]).map(r => ({
+    d: String(r[i('Date/Time')]).slice(0, 10),
+    reg: String(r[i('RegType')] || 'REGISTRANT').toUpperCase(),
+    net: Number(r[i('NetPrice')]) || 0 }));
+}
+function paceCalc(thisRows, lastRows, today) {
+  const cutNow = ymd(today), cutLast = ymd(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+  const m = (rows, cut) => { const x = rows.filter(r => r.d <= cut); return { n: x.length, paying: x.filter(r => r.reg === 'REGISTRANT').length, net: x.reduce((a, r) => a + r.net, 0) }; };
+  const now = m(thisRows, cutNow), then = m(lastRows, cutLast), fin = m(lastRows, '9999-12-31');
+  const proj = then.n ? Math.round(now.n / then.n * fin.n) : null;
+  return { now, then, fin, proj, cutNow, cutLast };
+}
+function paceChart(thisRows, lastRows, today) {
+  const sy = today.getMonth() >= 10 ? today.getFullYear() : today.getFullYear() - 1;
+  const day = (d, y) => Math.round((new Date(d + 'T00:00:00') - new Date(y, 10, 1)) / 86400000);
+  const W = 700, H = 230, L = 40, B = 24, T = 10, span = 151;
+  const cum = (rows, y, maxDay) => { const a = new Array(span + 1).fill(0); rows.forEach(r => { const k = day(r.d, y); if (k >= 0 && k <= span) a[k]++; }); let c = 0; return a.map((v, k) => (c += v, k <= maxDay ? c : null)); };
+  const nowDay = Math.min(span, day(ymd(today), sy));
+  const a = cum(lastRows, sy - 1, span), b = cum(thisRows, sy, nowDay);
+  const top = Math.max(10, Math.ceil(Math.max(...a, ...b.filter(v => v !== null)) / 100) * 100);
+  const X = k => L + (W - L - 8) * k / span, Y = v => T + (H - T - B) * (1 - v / top);
+  const path = arr => arr.map((v, k) => v === null ? '' : (k === 0 || arr[k - 1] === null ? 'M' : 'L') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  const months = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar'].map((n, j) => { const k = day(ymd(new Date(sy + (j >= 2 ? 1 : 0), [10, 11, 0, 1, 2][j], 1)), sy); return `<text x="${X(k)}" y="${H - 6}" font-size="11" fill="#6b7280" text-anchor="middle">${n}</text>`; }).join('');
+  const grid = [0, .25, .5, .75, 1].map(f => `<line x1="${L}" x2="${W - 8}" y1="${Y(top * f)}" y2="${Y(top * f)}" stroke="#e5e7eb"/><text x="${L - 6}" y="${Y(top * f) + 4}" font-size="11" fill="#6b7280" text-anchor="end">${Math.round(top * f)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:700px">${grid}${months}
+    <path d="${path(a)}" fill="none" stroke="#9ca3af" stroke-width="2"/><path d="${path(b)}" fill="none" stroke="#1d4e89" stroke-width="3"/>
+    <circle cx="${X(nowDay)}" cy="${Y(b[nowDay])}" r="4" fill="#1d4e89"/></svg>
+    <p class="muted"><span style="color:#1d4e89">&#9632;</span> This year &nbsp; <span style="color:#9ca3af">&#9632;</span> Last year</p>`;
+}
+function paceCard() {
+  const L = D.last2026full;
+  if (!L || !L.rows.length) return '<div class="card c-pace"><h2>Pace vs last year</h2><p class="muted">Last year\'s registrations are not loaded yet. Update Code.gs in Apps Script and redeploy to turn this on.</p></div>';
+  const t = reg(), thisRows = paceRows(t), lastRows = paceRows(L), today = new Date();
+  const p = paceCalc(thisRows, lastRows, today);
+  const diff = p.now.n - p.then.n, pct = p.then.n ? Math.round(Math.abs(diff) / p.then.n * 100) : 0;
+  const tag = diff > 0 ? `<span class="tag ok">Ahead by ${diff} (${pct}%)</span>` : diff < 0 ? `<span class="tag bad">Behind by ${-diff} (${pct}%)</span>` : '<span class="tag warn">Even with last year</span>';
+  const money = v => '$' + Math.round(v).toLocaleString();
+  const nice = s => new Date(s + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return `<div class="card"><h2>Pace vs last year</h2>
+    <p style="font-size:18px;margin:0 0 10px">${tag} <span class="muted">comparing ${nice(p.cutNow)} to ${nice(p.cutLast)}</span></p>
+    <div class="grid" style="margin-bottom:12px">
+      <div class="stat"><b>${p.now.n} <small class="muted">vs ${p.then.n}</small></b><span>Paid registrations</span></div>
+      <div class="stat"><b>${p.now.paying} <small class="muted">vs ${p.then.paying}</small></b><span>Paying registrants (not sponsor or speaker)</span></div>
+      <div class="stat"><b>${money(p.now.net)} <small class="muted">vs ${money(p.then.net)}</small></b><span>Net revenue</span></div>
+      <div class="stat"><b>${p.proj === null ? 'n/a' : p.proj} <small class="muted">vs ${p.fin.n}</small></b><span>Projected finish at this pace (last year's final)</span></div>
+    </div>${paceChart(thisRows, lastRows, today)}</div>`;
+}
+
+/* ======== Registrants ======== */
+const LIST_COLS = [['Date/Time', 'Date'], ['Trans. Ref. Num.', 'Ref'], ['_name', 'Name'], ['Company', 'Company'], ['Registrant Type', 'Type'], ['Tier', 'Tier'],
+  ['Registrant Fees', 'Fee'], ['Code', 'Code'], ['RegType', 'RegType'], ['CodeDiscount', 'Discount'], ['NetPrice', 'Net'], ['CLE Credit', 'CLE'], ['CPE Credit', 'CPE'], ['Flags', 'Flags'], ['JP_Notes', 'Notes']];
+let rq = { text: '', type: '', regtype: '', flag: '', sort: 'Date/Time', dir: -1 };
+
+function grpOf(t, r) {
+  const reg = String(r[idx(t, 'RegType')] || 'REGISTRANT').toUpperCase(), type = r[idx(t, 'Registrant Type')];
+  if (reg !== 'REGISTRANT') return 'b';
+  return type === 'STEP Members' ? 'm' : 'n';
+}
+const LEGEND = '<div class="legend"><span><i style="background:var(--mem)"></i>STEP member</span><span><i style="background:var(--non)"></i>Non-member</span><span><i style="background:var(--boo)"></i>Booth rep, speaker or special</span></div>';
+function statClass(label) {
+  const l = String(label).toLowerCase();
+  if (l.indexOf('non-member') >= 0) return 's-n';
+  if (l.indexOf('step member') >= 0) return 's-m';
+  if (l.indexOf('early') >= 0) return 's-e';
+  if (l.indexOf('net') >= 0 || l.indexOf('gross') >= 0 || l.indexOf('discount') >= 0) return 's-d';
+  return 's-r';
+}
+function vRegistrants(m) {
+  m.innerHTML = `<div class="bar">
+    <input id="q" placeholder="Search name, company, email, ref" value="${esc(rq.text)}" style="min-width:260px">
+    <select id="ftype"><option value="">All types</option><option>STEP Members</option><option>Non-members</option></select>
+    <select id="freg"><option value="">All RegTypes</option><option value="_none">(not set)</option><option>REGISTRANT</option><option>SPONSOR</option><option>SPEAKER</option><option>SPECIAL</option></select>
+    <select id="fflag"><option value="">All rows</option><option value="CHECK">Fee check</option><option value="CODE?">Unknown code</option><option value="DUPE">Duplicates</option></select>
+    <span id="cnt" class="muted"></span></div>${LEGEND}<div class="scroll"><table id="rt"></table></div>`;
+  $('#ftype').value = rq.type; $('#freg').value = rq.regtype; $('#fflag').value = rq.flag;
+  const redo = () => { rq.text = $('#q').value; rq.type = $('#ftype').value; rq.regtype = $('#freg').value; rq.flag = $('#fflag').value; drawReg(); };
+  ['#q', '#ftype', '#freg', '#fflag'].forEach(s => $(s).oninput = redo);
+  drawReg();
+}
+function flagsOf(t, r) {
+  const f = []; if (r[idx(t, 'Fee Check')] === 'CHECK') f.push('fee'); if (r[idx(t, 'CodeDiscount')] === 'CODE?') f.push('code?'); if (r[idx(t, 'Dupe?')] === 'DUPE') f.push('dupe');
+  return f;
+}
+function cellFor(t, r, key) {
+  if (key === '_name') return esc((r[idx(t, 'First Name')] + ' ' + r[idx(t, 'Last Name')]).trim());
+  if (key === 'Flags') return flagsOf(t, r).map(x => `<span class="tag bad">${x}</span>`).join(' ');
+  const v = r[idx(t, key)];
+  if (key === 'Date/Time') return esc(String(v).slice(0, 10));
+  if (['Registrant Fees', 'CodeDiscount', 'NetPrice'].includes(key)) return money(v) || esc(v);
+  if (key === 'RegType' && v) { const g = grpOf(t, r); return `<span class="pill ${g || 'x'}">${esc(v)}</span>`; }
+  if (key === 'Registrant Type' && v) return `<span class="pill ${v === 'STEP Members' ? 'm' : v === 'Non-members' ? 'n' : 'x'}">${esc(v)}</span>`;
+  return esc(v);
+}
+function drawReg() {
+  const t = reg(); const q = rq.text.toLowerCase();
+  let rows = t.rows.filter(r => {
+    if (q && !(r[idx(t, 'First Name')] + ' ' + r[idx(t, 'Last Name')] + ' ' + r[idx(t, 'Company')] + ' ' + r[idx(t, 'Email')] + ' ' + r[idx(t, 'Trans. Ref. Num.')]).toLowerCase().includes(q)) return false;
+    if (rq.type && r[idx(t, 'Registrant Type')] !== rq.type) return false;
+    if (rq.regtype === '_none' ? r[idx(t, 'RegType')] : (rq.regtype && r[idx(t, 'RegType')] !== rq.regtype)) return false;
+    if (rq.flag === 'CHECK' && r[idx(t, 'Fee Check')] !== 'CHECK') return false;
+    if (rq.flag === 'CODE?' && r[idx(t, 'CodeDiscount')] !== 'CODE?') return false;
+    if (rq.flag === 'DUPE' && r[idx(t, 'Dupe?')] !== 'DUPE') return false;
+    return true;
+  });
+  const si = idx(t, rq.sort); if (si >= 0) rows.sort((a, b) => (a[si] > b[si] ? 1 : a[si] < b[si] ? -1 : 0) * rq.dir);
+  $('#cnt').textContent = rows.length + ' of ' + t.rows.length;
+  $('#rt').innerHTML = '<thead><tr>' + LIST_COLS.map(c => `<th data-k="${c[0]}">${c[1]}${rq.sort === c[0] ? (rq.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr class="click g-${grpOf(t, r)}" data-ref="${esc(r[idx(t, 'Trans. Ref. Num.')])}">` + LIST_COLS.map(c => `<td>${cellFor(t, r, c[0])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  $('#rt').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (idx(t, k) < 0) return; rq.dir = rq.sort === k ? -rq.dir : 1; rq.sort = k; drawReg(); });
+  $('#rt').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => openDrawer(tr.dataset.ref));
+}
+
+/* ======== detail drawer (edit Code, RegType, JP_Notes) ======== */
+function closeDrawer() { $('#drawer').style.display = 'none'; }
+function openDrawer(ref) {
+  const t = reg(); const r = t.rows.find(x => String(x[idx(t, 'Trans. Ref. Num.')]) === String(ref)); if (!r) return;
+  const o = asObj(t, r); const codes = D.codes.rows.map(c => c[0]).filter(Boolean);
+  const skip = ['Code', 'RegType', 'JP_Notes', 'Title'];
+  const dl = t.headers.filter(h => !skip.includes(h) && o[h] !== '' ).map(h => `<dt>${esc(h)}</dt><dd>${esc(h === 'Date/Time' ? String(o[h]).replace('T', ' ') : o[h])}</dd>`).join('');
+  $('#drawer').style.borderTop = '6px solid ' + ({ m: 'var(--mem)', n: 'var(--non)', b: 'var(--boo)' }[grpOf(t, r)] || 'var(--line)');
+  $('#drawer').innerHTML = `<div class="bar"><h2 style="margin:0;flex:1">${esc(o['First Name'] + ' ' + o['Last Name'])}</h2><button class="btn alt" id="dx">Close</button></div>
+    <div class="edit"><b>Your fields</b>
+      <label>Code</label><input id="eCode" list="codeList" value="${esc(o['Code'])}" placeholder="(none)"><datalist id="codeList">${codes.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <label>RegType</label><select id="eReg"><option value=""></option>${['REGISTRANT', 'SPONSOR', 'SPEAKER', 'SPECIAL'].map(x => `<option ${o['RegType'] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <label>JP_Notes</label><textarea id="eNotes" rows="3">${esc(o['JP_Notes'])}</textarea>
+      <p class="muted" style="margin:8px 0">List ${money(o['List Price'])} (${esc(o['Tier'])}) &middot; Discount ${money(o['CodeDiscount']) || esc(o['CodeDiscount']) || 'none'} &middot; Net <b>${money(o['NetPrice'])}</b></p>
+      <button class="btn" id="eSave">Save</button> <span id="eMsg" class="err"></span></div>
+    <dl>${dl}</dl>`;
+  $('#drawer').style.display = 'block';
+  $('#dx').onclick = closeDrawer;
+  $('#eSave').onclick = async () => {
+    $('#eSave').disabled = true;
+    try {
+      const res = await api('updateManual', { ref, fields: { Code: $('#eCode').value, RegType: $('#eReg').value, JP_Notes: $('#eNotes').value } });
+      const i = t.rows.findIndex(x => String(x[idx(t, 'Trans. Ref. Num.')]) === String(ref)); t.rows[i] = res.row;
+      toast('Saved'); closeDrawer(); render();
+    } catch (e) { $('#eMsg').textContent = e.message; $('#eSave').disabled = false; }
+  };
+}
+
+/* ======== Import ======== */
+let pending = null;
+function vImport(m) {
+  m.innerHTML = `<div class="card"><h2>Import the ClubExpress export</h2>
+    <p class="muted">Pick the CSV. Nothing is written until you press Import. New registrations are added, changed ones are updated, and your Code, RegType and JP_Notes are never touched.</p>
+    <div class="bar"><input type="file" id="csv" accept=".csv,text/csv"><button class="btn alt" id="prev" disabled>Preview</button><button class="btn" id="go" disabled>Import</button></div>
+    <div id="impOut"></div></div>
+    <div class="card"><h2>Import history</h2>${tableHtml(D.log.headers, D.log.rows.slice().reverse().slice(0, 15), true)}</div>`;
+  $('#csv').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    pending = { name: f.name, rows: csvToObjects(await f.text()) };
+    $('#impOut').innerHTML = `<p>${pending.rows.length} registrations in <b>${esc(f.name)}</b>.</p>`;
+    $('#prev').disabled = false; $('#go').disabled = true;
+  };
+  $('#prev').onclick = () => runImport(true);
+  $('#go').onclick = () => runImport(false);
+}
+async function runImport(dry) {
+  $('#prev').disabled = true; $('#go').disabled = true; $('#impOut').innerHTML = '<p class="muted">Working...</p>';
+  try {
+    const s = await api('import', { rows: pending.rows, fileName: pending.name, dryRun: dry });
+    let h = `<p><b>${dry ? 'Preview' : 'Done'}:</b> ${s.added} new, ${s.updated} updated, ${s.unchanged} unchanged${s.dupesInFile ? `, ${s.dupesInFile} repeated rows in the file` : ''}.</p>`;
+    if (s.newPeople.length) h += `<p><b>New:</b> ${s.newPeople.map(esc).join('; ')}</p>`;
+    if (s.sampleChanges.length) h += '<p><b>Changes</b></p>' + tableHtml(['Ref', 'Field', 'From', 'To'], s.sampleChanges.map(c => [c.ref, c.field, c.from, c.to]), true);
+    if (s.regTypes) { h += `<p>RegType filled in for ${s.regTypes.filled} people.</p>`; if (s.regTypes.unknown.length) h += `<p class="err"><b>Left blank, code not in the Codes tab or no default RegType:</b> ${s.regTypes.unknown.map(esc).join(', ')}</p>`; }
+    if (s.missing.length) h += `<p class="err"><b>In the sheet but not in this file (possible cancels):</b> ${s.missing.map(esc).join(', ')}</p>`;
+    $('#impOut').innerHTML = h;
+    if (dry) { $('#go').disabled = false; $('#prev').disabled = false; }
+    else { toast('Import complete'); pending = null; await load(); }
+  } catch (e) { $('#impOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; $('#prev').disabled = false; }
+}
+
+/* ======== generic table ======== */
+function tableHtml(headers, rows, plain) {
+  if (!rows.length) return '<p class="muted">Nothing here yet.</p>';
+  return `<div class="${plain ? '' : 'scroll'}" style="overflow:auto"><table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => '<tr>' + r.map(c => `<td>${esc(String(c).replace(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}$/, '$1 $2'))}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function vTable(title, t) {
+  $('#main').innerHTML = `<div class="card"><h2>${title}</h2><p class="muted">Edit this one in the Google Sheet. It shows here as soon as you press Refresh.</p>${tableHtml(t.headers, t.rows)}</div>`;
+}
+
+/* ======== Sponsors ======== */
+async function vSponsors(m) {
+  m.innerHTML = '<p class="muted">Loading sponsors...</p>';
+  try {
+    if (!sponsors) sponsors = await api('sponsors');
+    const h = sponsors.headers;
+    const passes = sponsors.rows.reduce((a, r) => a + (parseInt(r[h.indexOf('Passes')], 10) || 0), 0);
+    const regs = reg().rows.filter(r => String(r[idx(reg(), 'RegType')]).toUpperCase() === 'SPONSOR').length;
+    m.innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="stat s-b"><b>${sponsors.rows.length}</b><span>Confirmed sponsors</span></div>
+      <div class="stat s-b"><b>${passes}</b><span>Passes included</span></div><div class="stat s-b"><b>${regs}</b><span>Registered as SPONSOR</span></div></div>
+      <div class="card"><h2>2027 Confirmed Sponsors</h2><p class="muted">From the "2027 Confirmed Sponsors" sheet. <a href="#" id="rs">Reload</a></p>${tableHtml(h, sponsors.rows)}</div>`;
+    $('#rs').onclick = e => { e.preventDefault(); sponsors = null; render(); };
+  } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+/* ======== Last year / this year ======== */
+function vLastYear(m) {
+  const L = D.last2026, t = reg();
+  if (!L.rows.length) { m.innerHTML = '<div class="card"><h2>Last year</h2><p class="muted">The "2026 Attendees" tab is empty. Once it is loaded, this page shows who came last year and has not registered yet, and who is new this year.</p></div>'; return; }
+  const em = r => String(r[idx(t, 'Email')]).toLowerCase();
+  const now = new Set(t.rows.map(em));
+  const last = new Set(L.rows.map(r => String(r[L.headers.indexOf('Email')]).toLowerCase()));
+  const notYet = L.rows.filter(r => !now.has(String(r[L.headers.indexOf('Email')]).toLowerCase()));
+  const isNew = t.rows.filter(r => !last.has(em(r)));
+  m.innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="stat"><b>${notYet.length}</b><span>Came in 2026, not registered yet</span></div><div class="stat"><b>${isNew.length}</b><span>New this year</span></div></div>
+    <div class="card"><h2>Came in 2026, not registered yet</h2>${tableHtml(L.headers, notYet)}</div>
+    <div class="card"><h2>New this year</h2>${tableHtml(['Name', 'Company', 'Email'], isNew.map(r => [r[idx(t, 'First Name')] + ' ' + r[idx(t, 'Last Name')], r[idx(t, 'Company')], r[idx(t, 'Email')]]))}</div>`;
+}
+
+/* ======== Codes & Pricing ======== */
+function vCodes(m) {
+  const p = D.pricing; const cut = String(p[1][1]).slice(0, 10);
+  m.innerHTML = `<div class="card"><h2>Pricing</h2>
+    <div class="bar"><label>Early bird ends (last day) <input type="date" id="pc" value="${esc(cut)}"></label></div>
+    <table style="max-width:460px"><thead><tr><th></th><th>STEP Members</th><th>Non-members</th></tr></thead><tbody>
+      <tr><td>Early bird</td><td><input id="p1" type="number" value="${esc(p[4][1])}"></td><td><input id="p2" type="number" value="${esc(p[4][2])}"></td></tr>
+      <tr><td>Regular</td><td><input id="p3" type="number" value="${esc(p[5][1])}"></td><td><input id="p4" type="number" value="${esc(p[5][2])}"></td></tr></tbody></table>
+    <p><button class="btn" id="sp">Save pricing</button></p></div>
+    <div class="card"><h2>Discount codes</h2><p class="muted">Percent: Value 50 means 50% off the fee. Flat: Value is dollars off. A fully comped code is Percent 100.</p>
+    <table id="ct"><thead><tr><th>Code</th><th>Description</th><th>Type</th><th>Value</th><th>Default RegType</th><th>Notes</th></tr></thead><tbody></tbody></table>
+    <p><button class="btn alt" id="addc">Add code</button> <button class="btn" id="sc">Save codes</button></p></div>`;
+  const body = $('#ct tbody');
+  const addRow = (r = ['', '', 'Percent', '', '', '']) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input value="${esc(r[0])}" style="width:150px"></td><td><input value="${esc(r[1])}"></td>
+      <td><select><option ${r[2] !== 'Flat' ? 'selected' : ''}>Percent</option><option ${r[2] === 'Flat' ? 'selected' : ''}>Flat</option></select></td>
+      <td><input type="number" value="${esc(r[3])}" style="width:80px"></td>
+      <td><select><option value=""></option>${['REGISTRANT', 'SPONSOR', 'SPEAKER', 'SPECIAL'].map(x => `<option ${r[4] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td><td><input value="${esc(r[5])}"></td>`;
+    body.appendChild(tr);
+  };
+  D.codes.rows.forEach(addRow); if (!D.codes.rows.length) addRow();
+  $('#addc').onclick = () => addRow();
+  $('#sc').onclick = async () => {
+    const rows = [...body.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('input,select')].map(i => i.value));
+    try { const r = await api('saveCodes', { rows }); const u = r.regTypes && r.regTypes.unknown.length; toast('Codes saved. RegType filled for ' + (r.regTypes ? r.regTypes.filled : 0) + (u ? '. Left blank, unknown code: ' + r.regTypes.unknown.join(', ') : ''), u ? 7000 : 2500); await load(); } catch (e) { toast(e.message, 4000); }
+  };
+  $('#sp').onclick = async () => {
+    try { await api('savePricing', { cutoff: $('#pc').value, prices: { earlyMember: $('#p1').value, earlyNon: $('#p2').value, regMember: $('#p3').value, regNon: $('#p4').value } }); toast('Pricing saved'); await load(); }
+    catch (e) { toast(e.message, 4000); }
+  };
+}
+
+/* ======== Badges (hand-off to the badge program) ======== */
+function vBadges(m) {
+  const t = reg();
+  const cols = ['First Name', 'Last Name', 'Company', 'Work Title', 'Registrant Type', 'RegType', 'Email'];
+  m.innerHTML = `<div class="card"><h2>Badge list</h2><p class="muted">Download the current attendees as a CSV and load it into the badge program.</p>
+    <button class="btn" id="dl">Download badges.csv</button></div>
+    <div class="card">${tableHtml(cols, t.rows.map(r => cols.map(c => r[idx(t, c)])))}</div>`;
+  $('#dl').onclick = () => {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = [cols.map(q).join(',')].concat(t.rows.map(r => cols.map(c => q(r[idx(t, c)])).join(','))).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'badges.csv'; a.click();
+  };
+}
+</script>
+</body>
+</html>

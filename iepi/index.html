@@ -547,16 +547,26 @@ function vCodes(m) {
 }
 
 /* ======== Badges (hand-off to the badge program) ======== */
+function badgeBanner(t, r) {
+  const reg = String(r[idx(t, 'RegType')] || 'REGISTRANT').toUpperCase(), code = String(r[idx(t, 'Code')] || '').toUpperCase();
+  if (reg === 'SPEAKER') return 'speaker';
+  if (reg === 'SPONSOR') return code.indexOf('BOOTH') >= 0 ? 'boothsponsor' : 'sponsor';
+  return 'attendee';   // REGISTRANT and SPECIAL
+}
+function badgeRows(t) {
+  // columns the badge program reads: First Name, Last Name, Middle Initial, Company, Banner, Logo (image file names in its banners folder)
+  return t.rows.filter(r => String(r[idx(t, 'Status')]) === 'Paid').map(r => ({ r, row: [r[idx(t, 'First Name')], r[idx(t, 'Last Name')], r[idx(t, 'Middle Initial')], r[idx(t, 'Company')], badgeBanner(t, r), 'stepny'] }));
+}
+const BADGE_COLS = ['First Name', 'Last Name', 'Middle Initial', 'Company', 'Banner', 'Logo'];
 function vBadges(m) {
-  const t = reg();
-  const cols = ['First Name', 'Last Name', 'Company', 'Work Title', 'Registrant Type', 'RegType', 'Email'];
-  m.innerHTML = `<div class="card"><h2>Badge list</h2><p class="muted">Download the current attendees as a CSV and load it into the badge program.</p>
+  const t = reg(); const rows = badgeRows(t).map(x => x.row);
+  m.innerHTML = `<div class="card"><h2>Badge list</h2><p class="muted">Download the paid attendees as a CSV and drop it into the badge program. Banner is picked from RegType (attendee, speaker, sponsor, boothsponsor) and Logo is stepny. ${rows.length} badges.</p>
     <button class="btn" id="dl">Download badges.csv</button></div>
-    <div class="card">${tableHtml(cols, t.rows.map(r => cols.map(c => r[idx(t, c)])))}</div>`;
+    <div class="card">${tableHtml(BADGE_COLS, rows)}</div>`;
   $('#dl').onclick = () => {
     const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const csv = [cols.map(q).join(',')].concat(t.rows.map(r => cols.map(c => q(r[idx(t, c)])).join(','))).join('\r\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'badges.csv'; a.click();
+    const csv = [BADGE_COLS.map(q).join(',')].concat(rows.map(r => r.map(q).join(','))).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'IEPI 2027 badges.csv'; a.click();
   };
 }
 </script>
