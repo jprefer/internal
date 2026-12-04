@@ -166,7 +166,7 @@ function vSummary(m) {
                   code: t.rows.filter(r => r[idx(t, 'CodeDiscount')] === 'CODE?').length,
                   dupe: t.rows.filter(r => r[idx(t, 'Dupe?')] === 'DUPE').length,
                   nocode: t.rows.filter(r => !r[idx(t, 'RegType')]).length };
-  let html = '<div class="grid">';
+  let html = paceCard() + '<div class="grid" style="margin-top:16px">';
   D.summary.slice(2).forEach(r => { if (r[0]) html += `<div class="stat"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`; });
   html += '</div>';
   html += `<div class="card" style="margin-top:16px"><h2>Needs attention</h2>
@@ -177,6 +177,59 @@ function vSummary(m) {
     ${(!flags.nocode && !flags.code && !flags.fee && !flags.dupe) ? '<span class="tag ok">All clear</span>' : ''}</p>
     <p class="muted">${n} registrations in the sheet. Last import: ${D.log.rows.length ? esc(D.log.rows[D.log.rows.length - 1][0].replace('T', ' ')) : 'none yet'}.</p></div>`;
   m.innerHTML = html;
+}
+
+
+/* ======== Pace vs last year ======== */
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function paceRows(tb) {
+  const i = h => tb.headers.indexOf(h);
+  return tb.rows.filter(r => String(r[i('Status')]) === 'Paid' && r[i('Date/Time')]).map(r => ({
+    d: String(r[i('Date/Time')]).slice(0, 10),
+    reg: String(r[i('RegType')] || 'REGISTRANT').toUpperCase(),
+    net: Number(r[i('NetPrice')]) || 0 }));
+}
+function paceCalc(thisRows, lastRows, today) {
+  const cutNow = ymd(today), cutLast = ymd(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+  const m = (rows, cut) => { const x = rows.filter(r => r.d <= cut); return { n: x.length, paying: x.filter(r => r.reg === 'REGISTRANT').length, net: x.reduce((a, r) => a + r.net, 0) }; };
+  const now = m(thisRows, cutNow), then = m(lastRows, cutLast), fin = m(lastRows, '9999-12-31');
+  const proj = then.n ? Math.round(now.n / then.n * fin.n) : null;
+  return { now, then, fin, proj, cutNow, cutLast };
+}
+function paceChart(thisRows, lastRows, today) {
+  const sy = today.getMonth() >= 10 ? today.getFullYear() : today.getFullYear() - 1;
+  const day = (d, y) => Math.round((new Date(d + 'T00:00:00') - new Date(y, 10, 1)) / 86400000);
+  const W = 700, H = 230, L = 40, B = 24, T = 10, span = 151;
+  const cum = (rows, y, maxDay) => { const a = new Array(span + 1).fill(0); rows.forEach(r => { const k = day(r.d, y); if (k >= 0 && k <= span) a[k]++; }); let c = 0; return a.map((v, k) => (c += v, k <= maxDay ? c : null)); };
+  const nowDay = Math.min(span, day(ymd(today), sy));
+  const a = cum(lastRows, sy - 1, span), b = cum(thisRows, sy, nowDay);
+  const top = Math.max(10, Math.ceil(Math.max(...a, ...b.filter(v => v !== null)) / 100) * 100);
+  const X = k => L + (W - L - 8) * k / span, Y = v => T + (H - T - B) * (1 - v / top);
+  const path = arr => arr.map((v, k) => v === null ? '' : (k === 0 || arr[k - 1] === null ? 'M' : 'L') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  const months = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar'].map((n, j) => { const k = day(ymd(new Date(sy + (j >= 2 ? 1 : 0), [10, 11, 0, 1, 2][j], 1)), sy); return `<text x="${X(k)}" y="${H - 6}" font-size="11" fill="#6b7280" text-anchor="middle">${n}</text>`; }).join('');
+  const grid = [0, .25, .5, .75, 1].map(f => `<line x1="${L}" x2="${W - 8}" y1="${Y(top * f)}" y2="${Y(top * f)}" stroke="#e5e7eb"/><text x="${L - 6}" y="${Y(top * f) + 4}" font-size="11" fill="#6b7280" text-anchor="end">${Math.round(top * f)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:700px">${grid}${months}
+    <path d="${path(a)}" fill="none" stroke="#9ca3af" stroke-width="2"/><path d="${path(b)}" fill="none" stroke="#1d4e89" stroke-width="3"/>
+    <circle cx="${X(nowDay)}" cy="${Y(b[nowDay])}" r="4" fill="#1d4e89"/></svg>
+    <p class="muted"><span style="color:#1d4e89">&#9632;</span> This year &nbsp; <span style="color:#9ca3af">&#9632;</span> Last year</p>`;
+}
+function paceCard() {
+  const L = D.last2026full;
+  if (!L || !L.rows.length) return '<div class="card"><h2>Pace vs last year</h2><p class="muted">Last year\'s registrations are not loaded yet. Update Code.gs in Apps Script and redeploy to turn this on.</p></div>';
+  const t = reg(), thisRows = paceRows(t), lastRows = paceRows(L), today = new Date();
+  const p = paceCalc(thisRows, lastRows, today);
+  const diff = p.now.n - p.then.n, pct = p.then.n ? Math.round(Math.abs(diff) / p.then.n * 100) : 0;
+  const tag = diff > 0 ? `<span class="tag ok">Ahead by ${diff} (${pct}%)</span>` : diff < 0 ? `<span class="tag bad">Behind by ${-diff} (${pct}%)</span>` : '<span class="tag warn">Even with last year</span>';
+  const money = v => '$' + Math.round(v).toLocaleString();
+  const nice = s => new Date(s + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return `<div class="card"><h2>Pace vs last year</h2>
+    <p style="font-size:18px;margin:0 0 10px">${tag} <span class="muted">comparing ${nice(p.cutNow)} to ${nice(p.cutLast)}</span></p>
+    <div class="grid" style="margin-bottom:12px">
+      <div class="stat"><b>${p.now.n} <small class="muted">vs ${p.then.n}</small></b><span>Paid registrations</span></div>
+      <div class="stat"><b>${p.now.paying} <small class="muted">vs ${p.then.paying}</small></b><span>Paying registrants (not sponsor or speaker)</span></div>
+      <div class="stat"><b>${money(p.now.net)} <small class="muted">vs ${money(p.then.net)}</small></b><span>Net revenue</span></div>
+      <div class="stat"><b>${p.proj === null ? 'n/a' : p.proj} <small class="muted">vs ${p.fin.n}</small></b><span>Projected finish at this pace (last year's final)</span></div>
+    </div>${paceChart(thisRows, lastRows, today)}</div>`;
 }
 
 /* ======== Registrants ======== */
