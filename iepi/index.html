@@ -44,6 +44,18 @@
   .edit input, .edit select, .edit textarea { width:100%; }
   h2 { margin:0 0 10px; font-size:16px; }
   .err { color:var(--red); }
+  /* color coding, same as the board spreadsheet: green = STEP members, blue = non-members, purple = booth reps, speakers and special */
+  :root { --mem:#4EA72E; --memBg:#eef7e9; --non:#156082; --nonBg:#e8f2f7; --boo:#A02B93; --booBg:#f7ebf6; }
+  tr.g-m td:first-child { box-shadow:inset 4px 0 0 var(--mem); } tr.g-n td:first-child { box-shadow:inset 4px 0 0 var(--non); } tr.g-b td:first-child { box-shadow:inset 4px 0 0 var(--boo); }
+  tr.g-m { background:var(--memBg); } tr.g-n { background:var(--nonBg); } tr.g-b { background:var(--booBg); }
+  tr.click.g-m:hover { background:#dff0d6; } tr.click.g-n:hover { background:#d4e8f1; } tr.click.g-b:hover { background:#f0d9ee; }
+  .pill { display:inline-block; padding:1px 9px; border-radius:10px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .pill.m { background:var(--mem); } .pill.n { background:var(--non); } .pill.b { background:var(--boo); } .pill.x { background:#6b7585; }
+  .stat.s-m { border-top:4px solid var(--mem); } .stat.s-n { border-top:4px solid var(--non); } .stat.s-b { border-top:4px solid var(--boo); } .stat.s-e { border-top:4px solid #d99a1e; } .stat.s-r { border-top:4px solid var(--navy); } .stat.s-d { border-top:4px solid #2f6b3a; }
+  .stat.s-m b { color:#2f7d14; } .stat.s-n b { color:var(--non); } .stat.s-b b { color:var(--boo); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:12px; color:#4a5565; margin-bottom:10px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; }
+  .card.c-pace { border-left:5px solid var(--navy); }
   @media print { header, nav, .bar { display:none; } }
 </style>
 </head>
@@ -273,7 +285,7 @@ function vSummary(m) {
                   dupe: t.rows.filter(r => r[idx(t, 'Dupe?')] === 'DUPE').length,
                   nocode: t.rows.filter(r => !r[idx(t, 'RegType')]).length };
   let html = paceCard() + '<div class="grid" style="margin-top:16px">';
-  D.summary.slice(2).forEach(r => { if (r[0]) html += `<div class="stat"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`; });
+  D.summary.slice(2).forEach(r => { if (r[0]) html += `<div class="stat ${statClass(r[0])}"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`; });
   html += '</div>';
   html += `<div class="card" style="margin-top:16px"><h2>Needs attention</h2>
     <p>${flags.nocode ? `<span class="tag warn">${flags.nocode} with no RegType set</span> ` : ''}
@@ -321,7 +333,7 @@ function paceChart(thisRows, lastRows, today) {
 }
 function paceCard() {
   const L = D.last2026full;
-  if (!L || !L.rows.length) return '<div class="card"><h2>Pace vs last year</h2><p class="muted">Last year\'s registrations are not loaded yet. Update Code.gs in Apps Script and redeploy to turn this on.</p></div>';
+  if (!L || !L.rows.length) return '<div class="card c-pace"><h2>Pace vs last year</h2><p class="muted">Last year\'s registrations are not loaded yet. Update Code.gs in Apps Script and redeploy to turn this on.</p></div>';
   const t = reg(), thisRows = paceRows(t), lastRows = paceRows(L), today = new Date();
   const p = paceCalc(thisRows, lastRows, today);
   const diff = p.now.n - p.then.n, pct = p.then.n ? Math.round(Math.abs(diff) / p.then.n * 100) : 0;
@@ -342,13 +354,28 @@ function paceCard() {
 const LIST_COLS = [['Date/Time', 'Date'], ['Trans. Ref. Num.', 'Ref'], ['_name', 'Name'], ['Company', 'Company'], ['Registrant Type', 'Type'], ['Tier', 'Tier'],
   ['Registrant Fees', 'Fee'], ['Code', 'Code'], ['RegType', 'RegType'], ['CodeDiscount', 'Discount'], ['NetPrice', 'Net'], ['CLE Credit', 'CLE'], ['CPE Credit', 'CPE'], ['Flags', 'Flags'], ['JP_Notes', 'Notes']];
 let rq = { text: '', type: '', regtype: '', flag: '', sort: 'Date/Time', dir: -1 };
+
+function grpOf(t, r) {
+  const reg = String(r[idx(t, 'RegType')] || 'REGISTRANT').toUpperCase(), type = r[idx(t, 'Registrant Type')];
+  if (reg !== 'REGISTRANT') return 'b';
+  return type === 'STEP Members' ? 'm' : 'n';
+}
+const LEGEND = '<div class="legend"><span><i style="background:var(--mem)"></i>STEP member</span><span><i style="background:var(--non)"></i>Non-member</span><span><i style="background:var(--boo)"></i>Booth rep, speaker or special</span></div>';
+function statClass(label) {
+  const l = String(label).toLowerCase();
+  if (l.indexOf('non-member') >= 0) return 's-n';
+  if (l.indexOf('step member') >= 0) return 's-m';
+  if (l.indexOf('early') >= 0) return 's-e';
+  if (l.indexOf('net') >= 0 || l.indexOf('gross') >= 0 || l.indexOf('discount') >= 0) return 's-d';
+  return 's-r';
+}
 function vRegistrants(m) {
   m.innerHTML = `<div class="bar">
     <input id="q" placeholder="Search name, company, email, ref" value="${esc(rq.text)}" style="min-width:260px">
     <select id="ftype"><option value="">All types</option><option>STEP Members</option><option>Non-members</option></select>
     <select id="freg"><option value="">All RegTypes</option><option value="_none">(not set)</option><option>REGISTRANT</option><option>SPONSOR</option><option>SPEAKER</option><option>SPECIAL</option></select>
     <select id="fflag"><option value="">All rows</option><option value="CHECK">Fee check</option><option value="CODE?">Unknown code</option><option value="DUPE">Duplicates</option></select>
-    <span id="cnt" class="muted"></span></div><div class="scroll"><table id="rt"></table></div>`;
+    <span id="cnt" class="muted"></span></div>${LEGEND}<div class="scroll"><table id="rt"></table></div>`;
   $('#ftype').value = rq.type; $('#freg').value = rq.regtype; $('#fflag').value = rq.flag;
   const redo = () => { rq.text = $('#q').value; rq.type = $('#ftype').value; rq.regtype = $('#freg').value; rq.flag = $('#fflag').value; drawReg(); };
   ['#q', '#ftype', '#freg', '#fflag'].forEach(s => $(s).oninput = redo);
@@ -364,6 +391,8 @@ function cellFor(t, r, key) {
   const v = r[idx(t, key)];
   if (key === 'Date/Time') return esc(String(v).slice(0, 10));
   if (['Registrant Fees', 'CodeDiscount', 'NetPrice'].includes(key)) return money(v) || esc(v);
+  if (key === 'RegType' && v) { const g = grpOf(t, r); return `<span class="pill ${g || 'x'}">${esc(v)}</span>`; }
+  if (key === 'Registrant Type' && v) return `<span class="pill ${v === 'STEP Members' ? 'm' : v === 'Non-members' ? 'n' : 'x'}">${esc(v)}</span>`;
   return esc(v);
 }
 function drawReg() {
@@ -380,7 +409,7 @@ function drawReg() {
   const si = idx(t, rq.sort); if (si >= 0) rows.sort((a, b) => (a[si] > b[si] ? 1 : a[si] < b[si] ? -1 : 0) * rq.dir);
   $('#cnt').textContent = rows.length + ' of ' + t.rows.length;
   $('#rt').innerHTML = '<thead><tr>' + LIST_COLS.map(c => `<th data-k="${c[0]}">${c[1]}${rq.sort === c[0] ? (rq.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
-    rows.map(r => `<tr class="click" data-ref="${esc(r[idx(t, 'Trans. Ref. Num.')])}">` + LIST_COLS.map(c => `<td>${cellFor(t, r, c[0])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    rows.map(r => `<tr class="click g-${grpOf(t, r)}" data-ref="${esc(r[idx(t, 'Trans. Ref. Num.')])}">` + LIST_COLS.map(c => `<td>${cellFor(t, r, c[0])}</td>`).join('') + '</tr>').join('') + '</tbody>';
   $('#rt').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (idx(t, k) < 0) return; rq.dir = rq.sort === k ? -rq.dir : 1; rq.sort = k; drawReg(); });
   $('#rt').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => openDrawer(tr.dataset.ref));
 }
@@ -392,6 +421,7 @@ function openDrawer(ref) {
   const o = asObj(t, r); const codes = D.codes.rows.map(c => c[0]).filter(Boolean);
   const skip = ['Code', 'RegType', 'JP_Notes', 'Title'];
   const dl = t.headers.filter(h => !skip.includes(h) && o[h] !== '' ).map(h => `<dt>${esc(h)}</dt><dd>${esc(h === 'Date/Time' ? String(o[h]).replace('T', ' ') : o[h])}</dd>`).join('');
+  $('#drawer').style.borderTop = '6px solid ' + ({ m: 'var(--mem)', n: 'var(--non)', b: 'var(--boo)' }[grpOf(t, r)] || 'var(--line)');
   $('#drawer').innerHTML = `<div class="bar"><h2 style="margin:0;flex:1">${esc(o['First Name'] + ' ' + o['Last Name'])}</h2><button class="btn alt" id="dx">Close</button></div>
     <div class="edit"><b>Your fields</b>
       <label>Code</label><input id="eCode" list="codeList" value="${esc(o['Code'])}" placeholder="(none)"><datalist id="codeList">${codes.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
@@ -462,8 +492,8 @@ async function vSponsors(m) {
     const h = sponsors.headers;
     const passes = sponsors.rows.reduce((a, r) => a + (parseInt(r[h.indexOf('Passes')], 10) || 0), 0);
     const regs = reg().rows.filter(r => String(r[idx(reg(), 'RegType')]).toUpperCase() === 'SPONSOR').length;
-    m.innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="stat"><b>${sponsors.rows.length}</b><span>Confirmed sponsors</span></div>
-      <div class="stat"><b>${passes}</b><span>Passes included</span></div><div class="stat"><b>${regs}</b><span>Registered as SPONSOR</span></div></div>
+    m.innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="stat s-b"><b>${sponsors.rows.length}</b><span>Confirmed sponsors</span></div>
+      <div class="stat s-b"><b>${passes}</b><span>Passes included</span></div><div class="stat s-b"><b>${regs}</b><span>Registered as SPONSOR</span></div></div>
       <div class="card"><h2>2027 Confirmed Sponsors</h2><p class="muted">From the "2027 Confirmed Sponsors" sheet. <a href="#" id="rs">Reload</a></p>${tableHtml(h, sponsors.rows)}</div>`;
     $('#rs').onclick = e => { e.preventDefault(); sponsors = null; render(); };
   } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
