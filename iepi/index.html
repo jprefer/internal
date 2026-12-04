@@ -72,6 +72,7 @@
 <div id="drawer"></div>
 <div id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script>
 /* ======== settings ======== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbynyuAp6MfJ9uNe5pz3ZGDj0mKK-Bxz5OWVmwyGxKeHdkigc-4oEYbgo1qdP_tbrG7S/exec';   // Apps Script web app URL (ends in /exec)
@@ -122,7 +123,7 @@ function csvToObjects(text) {
 
 /* ======== state ======== */
 let D = null, sponsors = null, tab = 'Summary';
-const TABS = ['Summary', 'Registrants', 'Import', 'Sponsors', 'Last year', 'Codes & Pricing', 'Payments', 'Cancels', 'RSVP', 'Badges'];
+const TABS = ['Summary', 'Registrants', 'Import', 'Sponsors', 'Last year', 'Board report', 'Codes & Pricing', 'Payments', 'Cancels', 'RSVP', 'Badges'];
 const idx = (t, h) => t.headers.indexOf(h);
 const reg = () => D.registrants;
 const asObj = (t, r) => { const o = {}; t.headers.forEach((h, i) => o[h] = r[i]); return o; };
@@ -154,9 +155,114 @@ function renderNav() {
 function render() {
   renderNav(); closeDrawer();
   const m = $('#main'); m.innerHTML = '';
-  ({ 'Summary': vSummary, 'Registrants': vRegistrants, 'Import': vImport, 'Sponsors': vSponsors, 'Last year': vLastYear,
+  ({ 'Summary': vSummary, 'Registrants': vRegistrants, 'Import': vImport, 'Sponsors': vSponsors, 'Last year': vLastYear, 'Board report': vBoard,
      'Codes & Pricing': vCodes, 'Payments': () => vTable('Payments', D.payments), 'Cancels': () => vTable('Cancels', D.cancels),
      'RSVP': () => vTable('Pre-Institute RSVP', D.rsvp), 'Badges': vBadges })[tab](m);
+}
+
+
+/* ======== Board report (Excel download) ======== */
+function boardRows(tb) {
+  const i = h => tb.headers.indexOf(h);
+  return tb.rows.filter(r => String(r[i('Status')]) === 'Paid').map(r => ({
+    d: String(r[i('Date/Time')] || '').slice(0, 10),
+    reg: String(r[i('RegType')] || 'REGISTRANT').toUpperCase(),
+    type: String(r[i('Registrant Type')] || '').trim() || 'Other',
+    net: Number(r[i('NetPrice')]) || 0,
+    first: r[i('First Name')], last: r[i('Last Name')], email: r[i('Email')], company: r[i('Company')] }));
+}
+function buildBoardBook(D, today) {
+  const wb = XLSX.utils.book_new();
+  const ACC = '_("$"* #,##0_);_("$"* \\(#,##0\\);_("$"* "-"??_);_(@_)';
+  // one styled cell: o = { f: font name, sz, b, c: text color, bg: fill color, z: number format, al: alignment }
+  const S = (v, o) => {
+    o = o || {};
+    const c = (typeof v === 'number') ? { t: 'n', v: v } : { t: 's', v: String(v == null ? '' : v) };
+    if (o.z) c.z = o.z;
+    c.s = { font: { name: o.f || 'Calibri', sz: o.sz || 11, bold: !!o.b, color: { rgb: o.c || '000000' } } };
+    if (o.bg) c.s.fill = { patternType: 'solid', fgColor: { rgb: o.bg } };
+    if (o.al) c.s.alignment = { horizontal: o.al };
+    return c;
+  };
+  const now = boardRows(D.registrants), lastAll = boardRows(D.last2026full);
+  const cutLast = ymd(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+  const last = lastAll.filter(r => r.d <= cutLast);
+  const asOf = today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const GRAY = 'E8E8E8';
+
+  // RegRev (Calibri 11, bold headings and subtotals, accounting dollars)
+  const rr = [[S('Registration Revenue', { sz: 12 })], [S('As of ' + asOf)], [],
+    [S(''), S(''), S(''), S(''), S('Last year (' + cutLast + ')', { b: true }), S('')],
+    ['RegType', 'Registrant Type', '#', 'Sum', '#', 'Sum'].map(v => S(v, { b: true }))];
+  const count = (rows, reg, type) => { const x = rows.filter(r => r.reg === reg && (!type || r.type === type)); return [x.length, x.reduce((a, r) => a + r.net, 0)]; };
+  const types = [...new Set(now.concat(last).map(r => r.type))].sort((a, b) => (a === 'STEP Members' ? -1 : b === 'STEP Members' ? 1 : a.localeCompare(b)));
+  const nums = (vals, o) => vals.map((v, k) => S(v, Object.assign({}, o, k % 2 ? { z: ACC } : {})));
+  let tot = [0, 0, 0, 0];
+  ['REGISTRANT', 'SPEAKER', 'SPONSOR', 'SPECIAL'].forEach(reg => {
+    const sub = [0, 0, 0, 0]; let any = false;
+    types.forEach(t => {
+      const a = count(now, reg, t), b = count(last, reg, t);
+      if (!a[0] && !b[0]) return; any = true;
+      rr.push([S(reg), S(t)].concat(nums([a[0], a[1], b[0], b[1]], {})));
+      [a[0], a[1], b[0], b[1]].forEach((v, k) => { sub[k] += v; tot[k] += v; });
+    });
+    if (any) { rr.push([S(''), S('')].concat(nums(sub, { b: true }))); rr.push([]); }
+  });
+  rr.push([S(''), S('')].concat(nums(tot, { b: true, f: 'Aptos Narrow', sz: 14 })));
+  const w1 = XLSX.utils.aoa_to_sheet(rr); w1['!cols'] = [{ wch: 19 }, { wch: 15 }, { wch: 8 }, { wch: 16 }, { wch: 8 }, { wch: 16 }];
+  XLSX.utils.book_append_sheet(wb, w1, 'RegRev');
+
+  // Budget (Arial 10, bold section and total rows, gray 2026 Actual column like the old 2025 Actuals column)
+  const src = D.budget || [];
+  const boldRow = l => /^(INCOME|EXPENSES|Total |Net Income|Line$|IEPI)/.test(String(l || ''));
+  const w2rows = src.map((r, i) => {
+    const bold = boldRow(r[0]) || i === 0;
+    return [0, 1, 2, 3, 4].map(k => {
+      let v = r[k]; const isNum = v !== '' && v != null && typeof v !== 'string' && !isNaN(Number(v));
+      if (typeof v === 'string' && /^#/.test(v)) v = 'n/a';
+      const o = { f: 'Arial', sz: 10, b: bold };
+      if (k === 1 && i >= 3) o.bg = GRAY;
+      if (k === 4 && isNum) return S(Number(v), Object.assign(o, { z: '0%' }));
+      if (k > 0 && k < 4 && isNum) return S(Number(v), Object.assign(o, { z: /^Net Income/.test(r[0]) ? '"$"#,##0_);[Red]\\("$"#,##0\\)' : ACC }));
+      return S(v == null ? '' : v, o);
+    });
+  });
+  const w2 = XLSX.utils.aoa_to_sheet(w2rows); w2['!cols'] = [{ wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 12 }];
+  XLSX.utils.book_append_sheet(wb, w2, 'Budget');
+
+  // Details (Calibri 12; green members, blue non-members, purple booth reps and speakers)
+  const lists = [['STEP MEMBER REGISTRATIONS', r => r.reg === 'REGISTRANT' && r.type === 'STEP Members', '4EA72E', '00B050'],
+    ['NON STEP MEMBER REGISTRATIONS', r => r.reg === 'REGISTRANT' && r.type !== 'STEP Members', '156082', '0070C0'],
+    ['BOOTH REPS / SPEAKERS / SPECIAL', r => r.reg !== 'REGISTRANT', 'A02B93', '7030A0']];
+  const dt = []; const totals = []; const body = [];
+  lists.forEach(([title, f, col, colTot]) => {
+    const rows = now.filter(f).sort((x, y) => String(x.last).toLowerCase().localeCompare(String(y.last).toLowerCase()) || String(x.first).toLowerCase().localeCompare(String(y.first).toLowerCase()));
+    const o = { sz: 12, c: col };
+    body.push([S(''), S(title, Object.assign({ b: true }, o))]);
+    rows.forEach((r, k) => body.push([S(k + 1, Object.assign({ f: 'Aptos Narrow' }, o)), S(r.first, o), S(r.last, o), S(r.email, o), S(r.company, o)]));
+    const to = { sz: 12, b: true, c: colTot, bg: GRAY };
+    body.push([S('', to), S(title.replace(' / SPECIAL', '') + ' TOTAL', to), S(rows.length, to), S('', to), S('', to)]);
+    body.push([]);
+    totals.push(rows.length);
+  });
+  const hd = { sz: 12, b: true };
+  dt.push([S(''), S('22nd ANNUAL INTERNATIONAL ESTATE PLANNING INSTITUTE', Object.assign({ f: 'Aptos Narrow' }, hd)), S(''), S('March 2027 - Hilton Midtown NYC', Object.assign({ f: 'Aptos Narrow' }, hd))]);
+  dt.push([S(''), S(''), S('as of ' + asOf, { sz: 12, b: true, bg: 'FBE3D6' }), S(totals.reduce((a, c) => a + c, 0), { sz: 12, b: true, bg: 'FBE3D6', al: 'left' })]);
+  const w3 = XLSX.utils.aoa_to_sheet(dt.concat(body)); w3['!cols'] = [{ wch: 4 }, { wch: 44 }, { wch: 28 }, { wch: 38 }, { wch: 34 }];
+  XLSX.utils.book_append_sheet(wb, w3, 'Details');
+  return wb;
+}
+function vBoard(m) {
+  const hasLast = D.last2026full && D.last2026full.rows.length, hasBudget = D.budget && D.budget.length;
+  m.innerHTML = `<div class="card"><h2>Board report</h2>
+    <p class="muted">Downloads an Excel file with three tabs: RegRev (counts and revenue by type, against the same date last year), Budget (from the Budget tab on the sheet) and Details (the registrant lists). Only paid registrations are counted. It uses the numbers as of your last Refresh.</p>
+    ${hasLast && hasBudget ? '' : '<p class="err">Update Code.gs in Apps Script and redeploy so the page can read last year and the Budget tab.</p>'}
+    <p><button class="btn" id="bdl" ${hasLast && hasBudget ? '' : 'disabled'}>Download board report</button></p></div>`;
+  $('#bdl').onclick = () => {
+    if (typeof XLSX === 'undefined') { toast('The Excel library did not load. Check your connection and reload.', 5000); return; }
+    const t = new Date();
+    XLSX.writeFile(buildBoardBook(D, t), 'IEPI 2027 Board Report ' + ymd(t) + '.xlsx');
+  };
 }
 
 /* ======== Summary ======== */
