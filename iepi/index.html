@@ -202,7 +202,7 @@ function render() {
   renderNav(); closeDrawer();
   const m = $('#main'); m.innerHTML = '';
   ({ 'Summary': vSummary, 'Registrants': vRegistrants, 'Import': vImport, 'Sponsors': vSponsors, 'Last year': vLastYear, 'Board report': vBoard,
-     'Codes & Pricing': vCodes, 'Payments': () => vTable('Payments', D.payments), 'Cancels': () => vTable('Cancels', D.cancels),
+     'Codes & Pricing': vCodes, 'Payments': () => vTable('Payments', D.payments), 'Cancels': vCancels,
      'RSVP': () => vTable('Pre-Institute RSVP', D.rsvp), 'Badges': vBadges })[tab](m);
 }
 
@@ -602,8 +602,24 @@ async function runImport(dry) {
     if (s.newPeople.length) h += `<p><b>New:</b> ${s.newPeople.map(esc).join('; ')}</p>`;
     if (s.sampleChanges.length) h += '<p><b>Changes</b></p>' + tableHtml(['Ref', 'Field', 'From', 'To'], s.sampleChanges.map(c => [c.ref, c.field, c.from, c.to]), true);
     if (s.regTypes) { h += `<p>RegType filled in for ${s.regTypes.filled} people.</p>`; if (s.regTypes.unknown.length) h += `<p class="err"><b>Left blank, code not in the Codes tab or no default RegType:</b> ${s.regTypes.unknown.map(esc).join(', ')}</p>`; }
-    if (s.missing.length) h += `<p class="err"><b>In the sheet but not in this file (possible cancels):</b> ${s.missing.map(esc).join(', ')}</p>`;
+    if (s.missingPeople && s.missingPeople.length) {
+      h += `<div class="edit" style="background:#fff4f4;border-color:#e6b8b8"><b class="err">Possible cancels: in the sheet but not in this file</b>
+        <p class="muted" style="margin:4px 0 8px">Mark cancelled moves the person to the Cancels tab, so every count, report, badge list and invoice drops them. You can undo it on the Cancels tab.</p>
+        <table><tbody>${s.missingPeople.map(x => `<tr data-ref="${esc(x.ref)}"><td><b>${esc(x.name)}</b><br><span class="muted">${esc(x.company)} &middot; ${money(x.fees) || esc(x.fees)} &middot; ref ${esc(x.ref)}</span></td>
+          <td style="text-align:right"><button class="btn mc" data-ref="${esc(x.ref)}" data-name="${esc(x.name)}">Mark cancelled</button></td></tr>`).join('')}</tbody></table></div>`;
+    } else if (s.missing.length) h += `<p class="err"><b>In the sheet but not in this file (possible cancels):</b> ${s.missing.map(esc).join(', ')}</p>`;
+    if (s.skippedCancelled && s.skippedCancelled.length) h += `<p class="muted"><b>Skipped, already on the Cancels tab:</b> ${s.skippedCancelled.map(esc).join('; ')}</p>`;
     $('#impOut').innerHTML = h;
+    $('#impOut').querySelectorAll('.mc').forEach(b => b.onclick = async () => {
+      if (!confirm('Move ' + b.dataset.name + ' to the Cancels tab?')) return;
+      b.disabled = true;
+      try {
+        await api('cancel', { ref: b.dataset.ref });
+        b.closest('td').innerHTML = '<span class="muted">Moved to Cancels</span>';
+        api('load').then(d => { D = d; });
+        toast(b.dataset.name + ' moved to Cancels');
+      } catch (e) { b.disabled = false; toast(e.message, 5000); }
+    });
     if (dry) { $('#go').disabled = false; $('#prev').disabled = false; }
     else { toast('Import complete'); pending = null; await load(); }
   } catch (e) { $('#impOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; $('#prev').disabled = false; }
@@ -617,6 +633,23 @@ function tableHtml(headers, rows, plain) {
 }
 function vTable(title, t) {
   $('#main').innerHTML = `<div class="card"><h2>${title}</h2><p class="muted">Edit this one in the Google Sheet. It shows here as soon as you press Refresh.</p>${tableHtml(t.headers, t.rows)}</div>`;
+}
+
+/* ======== Cancels (moved here from Registrants; Undo puts them back) ======== */
+function vCancels(m) {
+  const t = D.cancels, i = h => t.headers.indexOf(h);
+  const cols = ['First Name', 'Last Name', 'Company', 'Registrant Type', 'Registrant Fees', 'Trans. Ref. Num.', 'Cancelled On', 'Code', 'JP_Notes'].filter(h => i(h) >= 0);
+  const val = (r, h) => { const v = r[i(h)]; return h === 'Registrant Fees' ? (money(v) || esc(v)) : esc(String(v).replace(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}$/, '$1 $2')); };
+  m.innerHTML = `<div class="card"><h2>Cancels</h2><p class="muted">People moved here are not counted anywhere and are skipped by future imports. Undo puts them back in Registrants with their Code, RegType and notes.</p>` +
+    (t.rows.length ? `<div class="scroll"><table><thead><tr>${cols.map(h => `<th>${esc(h)}</th>`).join('')}<th></th></tr></thead><tbody>` +
+      t.rows.map(r => `<tr>${cols.map(h => `<td>${val(r, h)}</td>`).join('')}<td><button class="btn alt un" data-ref="${esc(r[i('Trans. Ref. Num.')])}" data-name="${esc(r[i('First Name')] + ' ' + r[i('Last Name')])}">Undo</button></td></tr>`).join('') + '</tbody></table></div>'
+      : '<p class="muted">Nobody here yet.</p>') + '</div>';
+  m.querySelectorAll('.un').forEach(b => b.onclick = async () => {
+    if (!confirm('Move ' + b.dataset.name + ' back to Registrants?')) return;
+    b.disabled = true;
+    try { await api('uncancel', { ref: b.dataset.ref }); await load(); toast(b.dataset.name + ' is back in Registrants'); }
+    catch (e) { b.disabled = false; toast(e.message, 5000); }
+  });
 }
 
 /* ======== Sponsors ======== */

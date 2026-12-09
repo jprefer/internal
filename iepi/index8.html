@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEPI 2027 Registrations</title>
+<style>
+  :root { --navy:#1f3a5f; --gold:#8a5a00; --green:#2f6b3a; --line:#d9dee5; --bg:#f5f7fa; --red:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; color:#1b2430; background:var(--bg); }
+  header { background:var(--navy); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; font-weight:600; }
+  header .sp { flex:1; }
+  header a, header button.link { color:#cfe0f5; font-size:13px; background:none; border:0; cursor:pointer; text-decoration:underline; }
+  nav { background:#fff; border-bottom:1px solid var(--line); display:flex; gap:2px; padding:0 14px; overflow-x:auto; }
+  nav button { background:none; border:0; padding:12px 14px; font-size:14px; cursor:pointer; color:#4a5565; border-bottom:3px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--navy); border-bottom-color:var(--navy); font-weight:600; }
+  main { padding:18px 20px 60px; max-width:1500px; margin:0 auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+  .stat { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .stat b { display:block; font-size:22px; color:var(--navy); }
+  .stat span { color:#5b6678; font-size:12px; }
+  table { border-collapse:collapse; width:100%; background:#fff; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; font-size:13px; }
+  th { background:#eef2f7; position:sticky; top:0; z-index:1; cursor:pointer; white-space:nowrap; }
+  tr.click:hover { background:#f0f5ff; cursor:pointer; }
+  .scroll { overflow:auto; max-height:68vh; border:1px solid var(--line); border-radius:8px; }
+  input, select, textarea, button.btn { font:inherit; padding:7px 9px; border:1px solid #b9c2cf; border-radius:6px; background:#fff; }
+  button.btn { cursor:pointer; background:var(--navy); color:#fff; border-color:var(--navy); }
+  button.btn.alt { background:#fff; color:var(--navy); }
+  button.btn:disabled { opacity:.5; cursor:default; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#e8eef6; }
+  .tag.bad { background:#fde7e5; color:var(--red); } .tag.ok { background:#e3f3e6; color:var(--green); } .tag.warn { background:#fff1d6; color:var(--gold); }
+  .muted { color:#6b7585; }
+  #gate { max-width:420px; margin:80px auto; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#1b2430; color:#fff; padding:10px 16px; border-radius:8px; display:none; z-index:20; }
+  #drawer { position:fixed; top:0; right:0; width:min(560px,100%); height:100%; background:#fff; border-left:1px solid var(--line); box-shadow:-6px 0 20px rgba(0,0,0,.12); padding:18px; overflow:auto; display:none; z-index:10; }
+  #drawer dl { display:grid; grid-template-columns:170px 1fr; gap:4px 10px; margin:0 0 14px; }
+  #drawer dt { color:#6b7585; } #drawer dd { margin:0; word-break:break-word; }
+  .edit { background:#fff8e8; border:1px solid #ecd9a8; border-radius:8px; padding:12px; margin-bottom:14px; }
+  .edit label { display:block; margin:6px 0 2px; font-weight:600; font-size:12px; }
+  .edit input, .edit select, .edit textarea { width:100%; }
+  h2 { margin:0 0 10px; font-size:16px; }
+  .err { color:var(--red); }
+  /* color coding, same as the board spreadsheet: green = STEP members, blue = non-members, purple = booth reps, speakers and special */
+  :root { --mem:#4EA72E; --memBg:#eef7e9; --non:#156082; --nonBg:#e8f2f7; --boo:#A02B93; --booBg:#f7ebf6; }
+  tr.g-m td:first-child { box-shadow:inset 4px 0 0 var(--mem); } tr.g-n td:first-child { box-shadow:inset 4px 0 0 var(--non); } tr.g-b td:first-child { box-shadow:inset 4px 0 0 var(--boo); }
+  tr.g-m { background:var(--memBg); } tr.g-n { background:var(--nonBg); } tr.g-b { background:var(--booBg); }
+  tr.click.g-m:hover { background:#dff0d6; } tr.click.g-n:hover { background:#d4e8f1; } tr.click.g-b:hover { background:#f0d9ee; }
+  .pill { display:inline-block; padding:1px 9px; border-radius:10px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .pill.m { background:var(--mem); } .pill.n { background:var(--non); } .pill.b { background:var(--boo); } .pill.x { background:#6b7585; }
+  .stat.s-m { border-top:4px solid var(--mem); } .stat.s-n { border-top:4px solid var(--non); } .stat.s-b { border-top:4px solid var(--boo); } .stat.s-e { border-top:4px solid #d99a1e; } .stat.s-r { border-top:4px solid var(--navy); } .stat.s-d { border-top:4px solid #2f6b3a; }
+  .stat.s-m b { color:#2f7d14; } .stat.s-n b { color:var(--non); } .stat.s-b b { color:var(--boo); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:12px; color:#4a5565; margin-bottom:10px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; }
+  .card.c-pace { border-left:5px solid var(--navy); }
+  /* ---- phones and small tablets ---- */
+  .rlist { display:none; }
+  .rc { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+  .rc.g-m { border-left:5px solid var(--mem); background:var(--memBg); } .rc.g-n { border-left:5px solid var(--non); background:var(--nonBg); } .rc.g-b { border-left:5px solid var(--boo); background:var(--booBg); }
+  .rc .n1 { display:flex; justify-content:space-between; gap:8px; font-weight:600; font-size:15px; }
+  .rc .n2 { color:#4a5565; font-size:13px; margin:1px 0 6px; }
+  .rc .n3 { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; color:#4a5565; }
+  .msort { display:none; }
+  @media (max-width:700px) {
+    header { padding:10px 12px; gap:6px 12px; }
+    header h1 { font-size:16px; flex-basis:100%; }
+    header .sp, #asof { display:none; }
+    header a, header button.link { font-size:14px; padding:6px 2px; }
+    nav { padding:0 4px; position:sticky; top:0; z-index:5; }
+    nav button { padding:12px 11px; font-size:14px; }
+    main { padding:12px 10px 60px; }
+    .card { padding:12px; overflow-x:auto; }
+    .grid { grid-template-columns:repeat(2,1fr); gap:8px; }
+    .stat { padding:10px; } .stat b { font-size:19px; }
+    input, select, textarea, button.btn { font-size:16px; min-height:40px; }
+    .bar { gap:8px; } .bar > input, .bar > select { flex:1 1 100%; min-width:0 !important; }
+    .regscroll { display:none; } .rlist { display:block; } .msort { display:block; }
+    .scroll { max-height:60vh; }
+    #pt input { width:100%; min-width:64px; } #pt th, #pt td { padding:4px; }
+    #ct thead { display:none; } #ct, #ct tbody { display:block; } #ct tr { display:block; border:1px solid var(--line); border-radius:8px; padding:8px; margin-bottom:10px; background:#faf8f8; }
+    #ct td { display:block; border:0; padding:3px 0; } #ct td::before { content:attr(data-label); display:block; font-size:11px; font-weight:600; color:#6b7585; text-transform:uppercase; letter-spacing:.04em; }
+    #ct input, #ct select { width:100%; }
+    #drawer { width:100%; padding:12px; }
+    #drawer dl { grid-template-columns:110px 1fr; font-size:13px; }
+    table { font-size:12px; } th, td { padding:5px 6px; }
+    #ct input, #ct select { min-width:90px; }
+    #gate { margin:30px 12px; }
+  }
+  @media print { header, nav, .bar { display:none; } }
+</style>
+</head>
+<body>
+
+<div id="gate" class="card">
+  <h2>IEPI 2027 Registrations</h2>
+  <p class="muted">Enter the access key.</p>
+  <div class="bar"><input id="keyInput" type="password" placeholder="Access key" style="flex:1"><button class="btn" id="keyGo">Open</button></div>
+  <div id="gateErr" class="err"></div>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <h1>STEP NY IEPI 2027 Registrations</h1>
+    <span class="sp"></span>
+    <span id="asof" class="muted" style="color:#b8c7dc"></span>
+    <button class="link" id="refresh">Refresh</button>
+    <a id="sheetLink" target="_blank" rel="noopener">Open sheet</a>
+    <button class="link" id="lock">Lock</button>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<div id="drawer"></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* ======== settings ======== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbynyuAp6MfJ9uNe5pz3ZGDj0mKK-Bxz5OWVmwyGxKeHdkigc-4oEYbgo1qdP_tbrG7S/exec';   // Apps Script web app URL (ends in /exec)
+
+/* ======== helpers ======== */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = n => (n === '' || n == null || isNaN(n)) ? '' : '$' + Number(n).toLocaleString('en-US');
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
+
+async function api(action, extra = {}) {
+  const key = sessionStorage.getItem('iepiKey') || '';
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key, action }, extra)) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Request failed');
+  return j.data;
+}
+
+/* CSV parser: handles quotes, doubled quotes, commas and line breaks inside quotes */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = []; let row = [], field = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+      else field += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(field); rows.push(row); row = []; field = ''; }
+    else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ''));
+}
+/* the ClubExpress export has two "Country" columns: the first is the billing country, the second is where they live */
+function csvToObjects(text) {
+  const rows = parseCSV(text);
+  if (rows.length < 2) return [];
+  const seen = {};
+  const heads = rows[0].map(h => {
+    h = h.trim(); seen[h] = (seen[h] || 0) + 1;
+    return (h === 'Country' && seen[h] === 1) ? 'Country (Billing)' : h;
+  });
+  return rows.slice(1).map(r => { const o = {}; heads.forEach((h, i) => { o[h] = (r[i] || '').trim(); }); return o; })
+             .filter(o => o['Trans. Ref. Num.'] !== '');
+}
+
+/* ======== state ======== */
+let D = null, sponsors = null, tab = 'Summary';
+const TABS = ['Summary', 'Registrants', 'Import', 'Sponsors', 'Last year', 'Board report', 'Codes & Pricing', 'Payments', 'Cancels', 'RSVP', 'Badges'];
+const idx = (t, h) => t.headers.indexOf(h);
+const reg = () => D.registrants;
+const asObj = (t, r) => { const o = {}; t.headers.forEach((h, i) => o[h] = r[i]); return o; };
+
+async function load() {
+  D = await api('load');
+  $('#sheetLink').href = D.sheetUrl;
+  $('#asof').textContent = 'Loaded ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  render();
+}
+
+/* ======== gate ======== */
+async function unlock(key) {
+  sessionStorage.setItem('iepiKey', key);
+  try { await load(); $('#gate').style.display = 'none'; $('#app').style.display = 'block'; }
+  catch (e) { sessionStorage.removeItem('iepiKey'); $('#gateErr').textContent = e.message; }
+}
+$('#keyGo').onclick = () => unlock($('#keyInput').value.trim());
+$('#keyInput').onkeydown = e => { if (e.key === 'Enter') $('#keyGo').click(); };
+$('#lock').onclick = () => { sessionStorage.removeItem('iepiKey'); location.reload(); };
+$('#refresh').onclick = () => load().then(() => toast('Refreshed')).catch(e => toast(e.message));
+if (sessionStorage.getItem('iepiKey')) unlock(sessionStorage.getItem('iepiKey'));
+
+/* ======== nav ======== */
+function renderNav() {
+  $('#nav').innerHTML = TABS.map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t}</button>`).join('');
+  $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+}
+function render() {
+  renderNav(); closeDrawer();
+  const m = $('#main'); m.innerHTML = '';
+  ({ 'Summary': vSummary, 'Registrants': vRegistrants, 'Import': vImport, 'Sponsors': vSponsors, 'Last year': vLastYear, 'Board report': vBoard,
+     'Codes & Pricing': vCodes, 'Payments': () => vTable('Payments', D.payments), 'Cancels': () => vTable('Cancels', D.cancels),
+     'RSVP': () => vTable('Pre-Institute RSVP', D.rsvp), 'Badges': vBadges })[tab](m);
+}
+
+
+/* ======== Board report (Excel download) ======== */
+function boardRows(tb) {
+  const i = h => tb.headers.indexOf(h);
+  return tb.rows.filter(r => String(r[i('Status')]) === 'Paid').map(r => ({
+    d: String(r[i('Date/Time')] || '').slice(0, 10),
+    reg: String(r[i('RegType')] || 'REGISTRANT').toUpperCase(),
+    type: String(r[i('Registrant Type')] || '').trim() || 'Other',
+    net: Number(r[i('NetPrice')]) || 0,
+    first: r[i('First Name')], last: r[i('Last Name')], email: r[i('Email')], company: r[i('Company')] }));
+}
+function buildBoardBook(D, today) {
+  const wb = XLSX.utils.book_new();
+  const ACC = '_("$"* #,##0_);_("$"* \\(#,##0\\);_("$"* "-"??_);_(@_)';
+  // one styled cell: o = { f: font name, sz, b, c: text color, bg: fill color, z: number format, al: alignment }
+  const S = (v, o) => {
+    o = o || {};
+    const c = (typeof v === 'number') ? { t: 'n', v: v } : { t: 's', v: String(v == null ? '' : v) };
+    if (o.z) c.z = o.z;
+    c.s = { font: { name: o.f || 'Calibri', sz: o.sz || 11, bold: !!o.b, color: { rgb: o.c || '000000' } } };
+    if (o.bg) c.s.fill = { patternType: 'solid', fgColor: { rgb: o.bg } };
+    if (o.al) c.s.alignment = { horizontal: o.al };
+    return c;
+  };
+  const now = boardRows(D.registrants), lastAll = boardRows(D.last2026full);
+  const cutLast = ymd(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+  const last = lastAll.filter(r => r.d <= cutLast);
+  const asOf = today.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const GRAY = 'E8E8E8';
+
+  // RegRev (Calibri 11, bold headings and subtotals, accounting dollars)
+  const rr = [[S('Registration Revenue', { sz: 12 })], [S('As of ' + asOf)], [],
+    [S(''), S(''), S(''), S(''), S('Last year (' + cutLast + ')', { b: true }), S('')],
+    ['RegType', 'Registrant Type', '#', 'Sum', '#', 'Sum'].map(v => S(v, { b: true }))];
+  const count = (rows, reg, type) => { const x = rows.filter(r => r.reg === reg && (!type || r.type === type)); return [x.length, x.reduce((a, r) => a + r.net, 0)]; };
+  const types = [...new Set(now.concat(last).map(r => r.type))].sort((a, b) => (a === 'STEP Members' ? -1 : b === 'STEP Members' ? 1 : a.localeCompare(b)));
+  const nums = (vals, o) => vals.map((v, k) => S(v, Object.assign({}, o, k % 2 ? { z: ACC } : {})));
+  let tot = [0, 0, 0, 0];
+  ['REGISTRANT', 'SPEAKER', 'SPONSOR', 'SPECIAL'].forEach(reg => {
+    const sub = [0, 0, 0, 0]; let any = false;
+    types.forEach(t => {
+      const a = count(now, reg, t), b = count(last, reg, t);
+      if (!a[0] && !b[0]) return; any = true;
+      rr.push([S(reg), S(t)].concat(nums([a[0], a[1], b[0], b[1]], {})));
+      [a[0], a[1], b[0], b[1]].forEach((v, k) => { sub[k] += v; tot[k] += v; });
+    });
+    if (any) { rr.push([S(''), S('')].concat(nums(sub, { b: true }))); rr.push([]); }
+  });
+  rr.push([S(''), S('')].concat(nums(tot, { b: true, f: 'Aptos Narrow', sz: 14 })));
+  const w1 = XLSX.utils.aoa_to_sheet(rr); w1['!cols'] = [{ wch: 19 }, { wch: 15 }, { wch: 8 }, { wch: 16 }, { wch: 8 }, { wch: 16 }];
+  XLSX.utils.book_append_sheet(wb, w1, 'RegRev');
+
+  // Budget (Arial 10, bold section and total rows, gray 2026 Actual column like the old 2025 Actuals column)
+  const src = D.budget || [];
+  const boldRow = l => /^(INCOME|EXPENSES|Total |Net Income|Line$|IEPI)/.test(String(l || ''));
+  const w2rows = src.map((r, i) => {
+    const bold = boldRow(r[0]) || i === 0;
+    return [0, 1, 2, 3, 4].map(k => {
+      let v = r[k]; const isNum = v !== '' && v != null && typeof v !== 'string' && !isNaN(Number(v));
+      if (typeof v === 'string' && /^#/.test(v)) v = 'n/a';
+      const o = { f: 'Arial', sz: 10, b: bold };
+      if (k === 1 && i >= 3) o.bg = GRAY;
+      if (k === 4 && isNum) return S(Number(v), Object.assign(o, { z: '0%' }));
+      if (k > 0 && k < 4 && isNum) return S(Number(v), Object.assign(o, { z: /^Net Income/.test(r[0]) ? '"$"#,##0_);[Red]\\("$"#,##0\\)' : ACC }));
+      return S(v == null ? '' : v, o);
+    });
+  });
+  const w2 = XLSX.utils.aoa_to_sheet(w2rows); w2['!cols'] = [{ wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 12 }];
+  XLSX.utils.book_append_sheet(wb, w2, 'Budget');
+
+  // Details (Calibri 12; green members, blue non-members, purple booth reps and speakers)
+  const lists = [['STEP MEMBER REGISTRATIONS', r => r.reg === 'REGISTRANT' && r.type === 'STEP Members', '4EA72E', '00B050'],
+    ['NON STEP MEMBER REGISTRATIONS', r => r.reg === 'REGISTRANT' && r.type !== 'STEP Members', '156082', '0070C0'],
+    ['BOOTH REPS / SPEAKERS / SPECIAL', r => r.reg !== 'REGISTRANT', 'A02B93', '7030A0']];
+  const dt = []; const totals = []; const body = [];
+  lists.forEach(([title, f, col, colTot]) => {
+    const rows = now.filter(f).sort((x, y) => String(x.last).toLowerCase().localeCompare(String(y.last).toLowerCase()) || String(x.first).toLowerCase().localeCompare(String(y.first).toLowerCase()));
+    const o = { sz: 12, c: col };
+    body.push([S(''), S(title, Object.assign({ b: true }, o))]);
+    rows.forEach((r, k) => body.push([S(k + 1, Object.assign({ f: 'Aptos Narrow' }, o)), S(r.first, o), S(r.last, o), S(r.email, o), S(r.company, o)]));
+    const to = { sz: 12, b: true, c: colTot, bg: GRAY };
+    body.push([S('', to), S(title.replace(' / SPECIAL', '') + ' TOTAL', to), S(rows.length, to), S('', to), S('', to)]);
+    body.push([]);
+    totals.push(rows.length);
+  });
+  const hd = { sz: 12, b: true };
+  dt.push([S(''), S('22nd ANNUAL INTERNATIONAL ESTATE PLANNING INSTITUTE', Object.assign({ f: 'Aptos Narrow' }, hd)), S(''), S('March 2027 - Hilton Midtown NYC', Object.assign({ f: 'Aptos Narrow' }, hd))]);
+  dt.push([S(''), S(''), S('as of ' + asOf, { sz: 12, b: true, bg: 'FBE3D6' }), S(totals.reduce((a, c) => a + c, 0), { sz: 12, b: true, bg: 'FBE3D6', al: 'left' })]);
+  const w3 = XLSX.utils.aoa_to_sheet(dt.concat(body)); w3['!cols'] = [{ wch: 4 }, { wch: 44 }, { wch: 28 }, { wch: 38 }, { wch: 34 }];
+  XLSX.utils.book_append_sheet(wb, w3, 'Details');
+  return wb;
+}
+function vBoard(m) {
+  const hasLast = D.last2026full && D.last2026full.rows.length, hasBudget = D.budget && D.budget.length;
+  m.innerHTML = `<div class="card"><h2>Board report</h2>
+    <p class="muted">Downloads an Excel file with three tabs: RegRev (counts and revenue by type, against the same date last year), Budget (from the Budget tab on the sheet) and Details (the registrant lists). Only paid registrations are counted. It uses the numbers as of your last Refresh.</p>
+    ${hasLast && hasBudget ? '' : '<p class="err">Update Code.gs in Apps Script and redeploy so the page can read last year and the Budget tab.</p>'}
+    <p><button class="btn" id="bdl" ${hasLast && hasBudget ? '' : 'disabled'}>Download board report</button></p></div>`;
+  $('#bdl').onclick = () => {
+    if (typeof XLSX === 'undefined') { toast('The Excel library did not load. Check your connection and reload.', 5000); return; }
+    const t = new Date();
+    XLSX.writeFile(buildBoardBook(D, t), 'IEPI 2027 Board Report ' + ymd(t) + '.xlsx');
+  };
+}
+
+/* ======== Summary ======== */
+function vSummary(m) {
+  const t = reg(); const n = t.rows.length;
+  const flags = { fee: t.rows.filter(r => r[idx(t, 'Fee Check')] === 'CHECK').length,
+                  code: t.rows.filter(r => r[idx(t, 'CodeDiscount')] === 'CODE?').length,
+                  dupe: t.rows.filter(r => r[idx(t, 'Dupe?')] === 'DUPE').length,
+                  nocode: t.rows.filter(r => !r[idx(t, 'RegType')]).length };
+  let html = paceCard() + '<div class="grid" style="margin-top:16px">';
+  D.summary.slice(2).forEach(r => { if (r[0]) html += `<div class="stat ${statClass(r[0])}"><b>${esc(r[1])}</b><span>${esc(r[0])}</span></div>`; });
+  html += '</div>';
+  html += `<div class="card" style="margin-top:16px"><h2>Needs attention</h2>
+    <p>${flags.nocode ? `<span class="tag warn">${flags.nocode} with no RegType set</span> ` : ''}
+    ${flags.code ? `<span class="tag bad">${flags.code} unknown codes</span> ` : ''}
+    ${flags.fee ? `<span class="tag warn">${flags.fee} fee does not match list price</span> ` : ''}
+    ${flags.dupe ? `<span class="tag bad">${flags.dupe} duplicate emails</span> ` : ''}
+    ${(!flags.nocode && !flags.code && !flags.fee && !flags.dupe) ? '<span class="tag ok">All clear</span>' : ''}</p>
+    <p class="muted">${n} registrations in the sheet. Last import: ${D.log.rows.length ? esc(D.log.rows[D.log.rows.length - 1][0].replace('T', ' ')) : 'none yet'}.</p></div>`;
+  m.innerHTML = html;
+}
+
+
+/* ======== Pace vs last year ======== */
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function paceRows(tb) {
+  const i = h => tb.headers.indexOf(h);
+  return tb.rows.filter(r => String(r[i('Status')]) === 'Paid' && r[i('Date/Time')]).map(r => ({
+    d: String(r[i('Date/Time')]).slice(0, 10),
+    reg: String(r[i('RegType')] || 'REGISTRANT').toUpperCase(),
+    net: Number(r[i('NetPrice')]) || 0 }));
+}
+function paceCalc(thisRows, lastRows, today) {
+  const cutNow = ymd(today), cutLast = ymd(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()));
+  const m = (rows, cut) => { const x = rows.filter(r => r.d <= cut); return { n: x.length, paying: x.filter(r => r.reg === 'REGISTRANT').length, net: x.reduce((a, r) => a + r.net, 0) }; };
+  const now = m(thisRows, cutNow), then = m(lastRows, cutLast), fin = m(lastRows, '9999-12-31');
+  const proj = then.n ? Math.round(now.n / then.n * fin.n) : null;
+  return { now, then, fin, proj, cutNow, cutLast };
+}
+function paceChart(thisRows, lastRows, today) {
+  const sy = today.getMonth() >= 10 ? today.getFullYear() : today.getFullYear() - 1;
+  const day = (d, y) => Math.round((new Date(d + 'T00:00:00') - new Date(y, 10, 1)) / 86400000);
+  const W = 700, H = 230, L = 40, B = 24, T = 10, span = 151;
+  const cum = (rows, y, maxDay) => { const a = new Array(span + 1).fill(0); rows.forEach(r => { const k = day(r.d, y); if (k >= 0 && k <= span) a[k]++; }); let c = 0; return a.map((v, k) => (c += v, k <= maxDay ? c : null)); };
+  const nowDay = Math.min(span, day(ymd(today), sy));
+  const a = cum(lastRows, sy - 1, span), b = cum(thisRows, sy, nowDay);
+  const top = Math.max(10, Math.ceil(Math.max(...a, ...b.filter(v => v !== null)) / 100) * 100);
+  const X = k => L + (W - L - 8) * k / span, Y = v => T + (H - T - B) * (1 - v / top);
+  const path = arr => arr.map((v, k) => v === null ? '' : (k === 0 || arr[k - 1] === null ? 'M' : 'L') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  const months = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar'].map((n, j) => { const k = day(ymd(new Date(sy + (j >= 2 ? 1 : 0), [10, 11, 0, 1, 2][j], 1)), sy); return `<text x="${X(k)}" y="${H - 6}" font-size="11" fill="#6b7280" text-anchor="middle">${n}</text>`; }).join('');
+  const grid = [0, .25, .5, .75, 1].map(f => `<line x1="${L}" x2="${W - 8}" y1="${Y(top * f)}" y2="${Y(top * f)}" stroke="#e5e7eb"/><text x="${L - 6}" y="${Y(top * f) + 4}" font-size="11" fill="#6b7280" text-anchor="end">${Math.round(top * f)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:700px">${grid}${months}
+    <path d="${path(a)}" fill="none" stroke="#9ca3af" stroke-width="2"/><path d="${path(b)}" fill="none" stroke="#1d4e89" stroke-width="3"/>
+    <circle cx="${X(nowDay)}" cy="${Y(b[nowDay])}" r="4" fill="#1d4e89"/></svg>
+    <p class="muted"><span style="color:#1d4e89">&#9632;</span> This year &nbsp; <span style="color:#9ca3af">&#9632;</span> Last year</p>`;
+}
+function paceCard() {
+  const L = D.last2026full;
+  if (!L || !L.rows.length) return '<div class="card c-pace"><h2>Pace vs last year</h2><p class="muted">Last year\'s registrations are not loaded yet. Update Code.gs in Apps Script and redeploy to turn this on.</p></div>';
+  const t = reg(), thisRows = paceRows(t), lastRows = paceRows(L), today = new Date();
+  const p = paceCalc(thisRows, lastRows, today);
+  const diff = p.now.n - p.then.n, pct = p.then.n ? Math.round(Math.abs(diff) / p.then.n * 100) : 0;
+  const tag = diff > 0 ? `<span class="tag ok">Ahead by ${diff} (${pct}%)</span>` : diff < 0 ? `<span class="tag bad">Behind by ${-diff} (${pct}%)</span>` : '<span class="tag warn">Even with last year</span>';
+  const money = v => '$' + Math.round(v).toLocaleString();
+  const nice = s => new Date(s + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return `<div class="card"><h2>Pace vs last year</h2>
+    <p style="font-size:18px;margin:0 0 10px">${tag} <span class="muted">comparing ${nice(p.cutNow)} to ${nice(p.cutLast)}</span></p>
+    <div class="grid" style="margin-bottom:12px">
+      <div class="stat"><b>${p.now.n} <small class="muted">vs ${p.then.n}</small></b><span>Paid registrations</span></div>
+      <div class="stat"><b>${p.now.paying} <small class="muted">vs ${p.then.paying}</small></b><span>Paying registrants (not sponsor or speaker)</span></div>
+      <div class="stat"><b>${money(p.now.net)} <small class="muted">vs ${money(p.then.net)}</small></b><span>Net revenue</span></div>
+      <div class="stat"><b>${p.proj === null ? 'n/a' : p.proj} <small class="muted">vs ${p.fin.n}</small></b><span>Projected finish at this pace (last year's final)</span></div>
+    </div>${paceChart(thisRows, lastRows, today)}</div>`;
+}
+
+/* ======== Registrants ======== */
+const LIST_COLS = [['Date/Time', 'Date'], ['Trans. Ref. Num.', 'Ref'], ['_name', 'Name'], ['Company', 'Company'], ['Registrant Type', 'Type'], ['Tier', 'Tier'],
+  ['Registrant Fees', 'Fee'], ['Code', 'Code'], ['RegType', 'RegType'], ['CodeDiscount', 'Discount'], ['NetPrice', 'Net'], ['CLE Credit', 'CLE'], ['CPE Credit', 'CPE'], ['Flags', 'Flags'], ['JP_Notes', 'Notes']];
+let rq = { text: '', type: '', regtype: '', flag: '', sort: 'Date/Time', dir: -1 };
+
+function grpOf(t, r) {
+  const reg = String(r[idx(t, 'RegType')] || 'REGISTRANT').toUpperCase(), type = r[idx(t, 'Registrant Type')];
+  if (reg !== 'REGISTRANT') return 'b';
+  return type === 'STEP Members' ? 'm' : 'n';
+}
+const LEGEND = '<div class="legend"><span><i style="background:var(--mem)"></i>STEP member</span><span><i style="background:var(--non)"></i>Non-member</span><span><i style="background:var(--boo)"></i>Booth rep, speaker or special</span></div>';
+function statClass(label) {
+  const l = String(label).toLowerCase();
+  if (l.indexOf('non-member') >= 0) return 's-n';
+  if (l.indexOf('step member') >= 0) return 's-m';
+  if (l.indexOf('early') >= 0) return 's-e';
+  if (l.indexOf('net') >= 0 || l.indexOf('gross') >= 0 || l.indexOf('discount') >= 0) return 's-d';
+  return 's-r';
+}
+function vRegistrants(m) {
+  m.innerHTML = `<div class="bar">
+    <input id="q" placeholder="Search name, company, email, ref" value="${esc(rq.text)}" style="min-width:260px">
+    <select id="ftype"><option value="">All types</option><option>STEP Members</option><option>Non-members</option></select>
+    <select id="freg"><option value="">All RegTypes</option><option value="_none">(not set)</option><option>REGISTRANT</option><option>SPONSOR</option><option>SPEAKER</option><option>SPECIAL</option></select>
+    <select id="fflag"><option value="">All rows</option><option value="CHECK">Fee check</option><option value="CODE?">Unknown code</option><option value="DUPE">Duplicates</option></select>
+    <select id="msort" class="msort"><option value="Date/Time|-1">Newest first</option><option value="Date/Time|1">Oldest first</option><option value="Last Name|1">Last name</option><option value="Company|1">Company</option></select>
+    <span id="cnt" class="muted"></span></div>${LEGEND}<div class="scroll regscroll"><table id="rt"></table></div><div id="rl" class="rlist"></div>`;
+  $('#ftype').value = rq.type; $('#freg').value = rq.regtype; $('#fflag').value = rq.flag;
+  const redo = () => { rq.text = $('#q').value; rq.type = $('#ftype').value; rq.regtype = $('#freg').value; rq.flag = $('#fflag').value; drawReg(); };
+  ['#q', '#ftype', '#freg', '#fflag'].forEach(s => $(s).oninput = redo);
+  $('#msort').value = rq.sort + '|' + rq.dir;
+  $('#msort').onchange = () => { const [k, d] = $('#msort').value.split('|'); rq.sort = k; rq.dir = Number(d); drawReg(); };
+  drawReg();
+}
+function flagsOf(t, r) {
+  const f = []; if (r[idx(t, 'Fee Check')] === 'CHECK') f.push('fee'); if (r[idx(t, 'CodeDiscount')] === 'CODE?') f.push('code?'); if (r[idx(t, 'Dupe?')] === 'DUPE') f.push('dupe');
+  return f;
+}
+function cellFor(t, r, key) {
+  if (key === '_name') return esc((r[idx(t, 'First Name')] + ' ' + r[idx(t, 'Last Name')]).trim());
+  if (key === 'Flags') return flagsOf(t, r).map(x => `<span class="tag bad">${x}</span>`).join(' ');
+  const v = r[idx(t, key)];
+  if (key === 'Date/Time') return esc(String(v).slice(0, 10));
+  if (['Registrant Fees', 'CodeDiscount', 'NetPrice'].includes(key)) return money(v) || esc(v);
+  if (key === 'RegType' && v) { const g = grpOf(t, r); return `<span class="pill ${g || 'x'}">${esc(v)}</span>`; }
+  if (key === 'Registrant Type' && v) return `<span class="pill ${v === 'STEP Members' ? 'm' : v === 'Non-members' ? 'n' : 'x'}">${esc(v)}</span>`;
+  return esc(v);
+}
+function drawReg() {
+  const t = reg(); const q = rq.text.toLowerCase();
+  let rows = t.rows.filter(r => {
+    if (q && !(r[idx(t, 'First Name')] + ' ' + r[idx(t, 'Last Name')] + ' ' + r[idx(t, 'Company')] + ' ' + r[idx(t, 'Email')] + ' ' + r[idx(t, 'Trans. Ref. Num.')]).toLowerCase().includes(q)) return false;
+    if (rq.type && r[idx(t, 'Registrant Type')] !== rq.type) return false;
+    if (rq.regtype === '_none' ? r[idx(t, 'RegType')] : (rq.regtype && r[idx(t, 'RegType')] !== rq.regtype)) return false;
+    if (rq.flag === 'CHECK' && r[idx(t, 'Fee Check')] !== 'CHECK') return false;
+    if (rq.flag === 'CODE?' && r[idx(t, 'CodeDiscount')] !== 'CODE?') return false;
+    if (rq.flag === 'DUPE' && r[idx(t, 'Dupe?')] !== 'DUPE') return false;
+    return true;
+  });
+  const si = idx(t, rq.sort); if (si >= 0) rows.sort((a, b) => (a[si] > b[si] ? 1 : a[si] < b[si] ? -1 : 0) * rq.dir);
+  $('#cnt').textContent = rows.length + ' of ' + t.rows.length;
+  $('#rt').innerHTML = '<thead><tr>' + LIST_COLS.map(c => `<th data-k="${c[0]}">${c[1]}${rq.sort === c[0] ? (rq.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr class="click g-${grpOf(t, r)}" data-ref="${esc(r[idx(t, 'Trans. Ref. Num.')])}">` + LIST_COLS.map(c => `<td>${cellFor(t, r, c[0])}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  $('#rl').innerHTML = rows.map(r => {
+    const g = grpOf(t, r), name = esc((r[idx(t, 'First Name')] + ' ' + r[idx(t, 'Last Name')]).trim()), v = k => r[idx(t, k)];
+    const rt = v('RegType'), ty = v('Registrant Type'), fl = flagsOf(t, r).map(x => `<span class="tag bad">${x}</span>`).join(' ');
+    return `<div class="rc g-${g}" data-ref="${esc(v('Trans. Ref. Num.'))}"><div class="n1"><span>${name}</span><span>${money(v('NetPrice')) || ''}</span></div>
+      <div class="n2">${esc(v('Company'))}</div>
+      <div class="n3"><span class="pill ${ty === 'STEP Members' ? 'm' : ty === 'Non-members' ? 'n' : 'x'}">${esc(ty)}</span>${rt ? `<span class="pill ${g || 'x'}">${esc(rt)}</span>` : ''}<span>${esc(v('Tier'))}</span><span>${esc(String(v('Date/Time')).slice(0, 10))}</span>${v('Code') ? `<span class="tag">${esc(v('Code'))}</span>` : ''}${fl}</div></div>`;
+  }).join('') || '<p class="muted">Nothing matches.</p>';
+  $('#rl').querySelectorAll('.rc').forEach(c => c.onclick = () => openDrawer(c.dataset.ref));
+  $('#rt').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (idx(t, k) < 0) return; rq.dir = rq.sort === k ? -rq.dir : 1; rq.sort = k; drawReg(); });
+  $('#rt').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => openDrawer(tr.dataset.ref));
+}
+
+/* ======== detail drawer (edit Code, RegType, JP_Notes) ======== */
+function closeDrawer() { $('#drawer').style.display = 'none'; }
+function openDrawer(ref) {
+  const t = reg(); const r = t.rows.find(x => String(x[idx(t, 'Trans. Ref. Num.')]) === String(ref)); if (!r) return;
+  const o = asObj(t, r); const codes = D.codes.rows.map(c => c[0]).filter(Boolean);
+  const skip = ['Code', 'RegType', 'JP_Notes', 'Title'];
+  const dl = t.headers.filter(h => !skip.includes(h) && o[h] !== '' ).map(h => `<dt>${esc(h)}</dt><dd>${esc(h === 'Date/Time' ? String(o[h]).replace('T', ' ') : o[h])}</dd>`).join('');
+  $('#drawer').style.borderTop = '6px solid ' + ({ m: 'var(--mem)', n: 'var(--non)', b: 'var(--boo)' }[grpOf(t, r)] || 'var(--line)');
+  $('#drawer').innerHTML = `<div class="bar"><h2 style="margin:0;flex:1">${esc(o['First Name'] + ' ' + o['Last Name'])}</h2><button class="btn alt" id="dx">Close</button></div>
+    <div class="edit"><b>Your fields</b>
+      <label>Code</label><input id="eCode" list="codeList" value="${esc(o['Code'])}" placeholder="(none)"><datalist id="codeList">${codes.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <label>RegType</label><select id="eReg"><option value=""></option>${['REGISTRANT', 'SPONSOR', 'SPEAKER', 'SPECIAL'].map(x => `<option ${o['RegType'] === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <label>JP_Notes</label><textarea id="eNotes" rows="3">${esc(o['JP_Notes'])}</textarea>
+      <p class="muted" style="margin:8px 0">List ${money(o['List Price'])} (${esc(o['Tier'])}) &middot; Discount ${money(o['CodeDiscount']) || esc(o['CodeDiscount']) || 'none'} &middot; Net <b>${money(o['NetPrice'])}</b></p>
+      <button class="btn" id="eSave">Save</button> <span id="eMsg" class="err"></span></div>
+    <div class="edit" style="background:#eef4fb;border-color:#c5d6ea"><b>Invoice</b>
+      <label>Invoice number</label><input id="iNum" value="${esc(invOf(t, r) ? invOf(t, r) : 'Next: ' + nextInvNum())}" disabled>
+      <label>Date</label><input id="iDate" type="date" value="${esc(String(o['Date/Time']).slice(0, 10))}">
+      <label>Description</label><input id="iDesc" value="${esc(invDesc(t, r))}">
+      <label>Bill to address (optional, one line per row)</label><textarea id="iAddr" rows="3" placeholder="Street, city, country"></textarea>
+      <button class="btn" id="iGo" style="margin-top:8px">Download invoice PDF</button> <span id="iMsg" class="err"></span></div>
+    <dl>${dl}</dl>`;
+  $('#drawer').style.display = 'block';
+  $('#dx').onclick = closeDrawer;
+  wireInvoice(t, r, ref);
+  $('#eSave').onclick = async () => {
+    $('#eSave').disabled = true;
+    try {
+      const res = await api('updateManual', { ref, fields: { Code: $('#eCode').value, RegType: $('#eReg').value, JP_Notes: $('#eNotes').value } });
+      const i = t.rows.findIndex(x => String(x[idx(t, 'Trans. Ref. Num.')]) === String(ref)); t.rows[i] = res.row;
+      toast('Saved'); closeDrawer(); render();
+    } catch (e) { $('#eMsg').textContent = e.message; $('#eSave').disabled = false; }
+  };
+}
+
+/* ======== invoice (STEP NY look, number saved in JP_Notes as "Invoice #1601") ======== */
+const INV_LOGO = 'data:image/jpeg;base64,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';
+const INV_START = 1601;
+const INV_RE = /Invoice\s*#\s*(\d{3,})/i;
+function invOf(t, r) { const m = String(r[idx(t, 'JP_Notes')] || '').match(INV_RE); return m ? m[1] : ''; }
+function nextInvNum() {
+  const t = reg(); let mx = INV_START - 1;
+  t.rows.forEach(r => { const n = Number(invOf(t, r)); if (n > mx) mx = n; });
+  return mx + 1;
+}
+function invDesc(t, r) {
+  const g = grpOf(t, r), tier = String(r[idx(t, 'Tier')] || '');
+  const who = g === 'm' ? 'Member ' : g === 'n' ? 'Non Member ' : '';
+  const tl = /early/i.test(tier) ? ' (Early Bird)' : tier ? ' (Regular)' : '';
+  return 'IEP Institute 2027 ' + who + 'Registration' + tl;
+}
+function invMDY(iso) { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[2] + '/' + m[3] + '/' + m[1] : String(iso); }
+function invMoney(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }); }
+function buildInvoicePdf(inv) {
+  const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+  const K = 612 / 945, H = 1223;
+  const BLUE = [88, 115, 137], TXT = [85, 85, 85], LINE = [217, 217, 217], DARK = [153, 153, 153];
+  const col = c => doc.setTextColor(c[0], c[1], c[2]);
+  const T = (s, x, y, size, font, color, align) => { doc.setFont(font[0], font[1]); doc.setFontSize(size * K); col(color); doc.text(String(s), x * K, y * K, align ? { align } : undefined); };
+  const L = (x1, y1, x2, y2, c) => { doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(1 * K); doc.line(x1 * K, y1 * K, x2 * K, y2 * K); };
+  const R = (x, y, w, h, c) => { doc.setFillColor(c[0], c[1], c[2]); doc.rect(x * K, y * K, w * K, h * K, 'F'); };
+  const HV = ['helvetica', 'normal'], TM = ['times', 'normal'], HB = ['helvetica', 'bold'];
+  T('STEP NY', 84, 87, 19, HV, [0, 0, 0]);
+  T('STEP.NewYork@step.org', 84, 133, 17.5, TM, TXT); T('STEP New York', 84, 156, 17.5, TM, TXT); L(84, 159, 207, 159, TXT);
+  const tw = 238, th = tw * 141 / 288;
+  doc.addImage(INV_LOGO, 'JPEG', 626 * K, 72 * K, tw * K, th * K);
+  R(84, 201, 785, 72, BLUE);
+  T('INVOICE NUM: ' + inv.number, 98, 231, 24, HV, [255, 255, 255]); T('DATE  ' + invMDY(inv.date), 860, 231, 24, HV, [255, 255, 255], 'right');
+  T('BILL TO', 93, 316, 15, HV, BLUE); T('EMAIL', 478, 316, 15, HV, BLUE); L(84, 320, 869, 320, BLUE);
+  let y = 339;
+  [inv.name, inv.company].concat(String(inv.address || '').split('\n')).concat([inv.country]).map(x => String(x || '').trim()).filter(Boolean).forEach(l => { T(l, 93, y, 17.5, TM, TXT); y += 22; });
+  T(inv.email, 478, 339, 17.5, TM, TXT);
+  R(84, 431, 785, 31, BLUE);
+  T('QUANTITY', 93, 452, 15.5, HV, [255, 255, 255]); T('DESCRIPTION', 249, 452, 15.5, HV, [255, 255, 255]);
+  T('UNIT PRICE', 703, 452, 15.5, HV, [255, 255, 255], 'right'); T('TOTAL', 860, 452, 15.5, HV, [255, 255, 255], 'right');
+  inv.items.forEach((it, i) => { const yy = 486 + i * 31.5; T(it.qty, 97, yy, 17.5, TM, TXT); T(it.desc, 249, yy, 16, TM, TXT); T(invMoney(it.price), 703, yy, 17.5, TM, TXT, 'right'); T(invMoney(it.price * it.qty), 860, yy, 17.5, TM, TXT, 'right'); });
+  for (let i = 0; i < 11; i++) L(84, 494 + i * 31.5, 869, 494 + i * 31.5, LINE);
+  L(84, 840, 869, 840, DARK);
+  const total = inv.items.reduce((a, it) => a + it.price * it.qty, 0), paid = inv.paid ? total : 0, due = total - paid;
+  [['SUBTOTAL', '$' + invMoney(total)], ['SALES TAX', '$0'], ['TOTAL PAID', '$' + invMoney(paid)], ['TOTAL DUE', due ? '$' + invMoney(due) : '$0']].forEach((rw, i) => {
+    const yy = 857 + i * 32;
+    T(rw[0], 484, yy + 11, 16.5, i === 3 ? HB : HV, BLUE); T(rw[1], 860, yy + 5, 16.5, HV, BLUE, 'right'); L(476, yy + 17, 869, yy + 17, i < 3 ? LINE : DARK);
+  });
+  T('Thank you for your business!', 483, 1033, 16.5, TM, TXT); T('Make Checks payable to “STEP NY”', 84, 1056, 16.5, TM, TXT);
+  return doc;
+}
+function wireInvoice(t, r, ref) {
+  const o = asObj(t, r);
+  $('#iGo').onclick = async () => {
+    $('#iGo').disabled = true; $('#iMsg').textContent = '';
+    try {
+      if (!window.jspdf) throw new Error('PDF library did not load. Reload the page and try again.');
+      const row = () => t.rows.find(x => String(x[idx(t, 'Trans. Ref. Num.')]) === String(ref));
+      let num = invOf(t, row());
+      if (!num) {
+        num = String(nextInvNum());
+        const cur = asObj(t, row()); const note = (cur['JP_Notes'] ? cur['JP_Notes'] + '\n' : '') + 'Invoice #' + num + ' (' + invMDY($('#iDate').value) + ')';
+        const res = await api('updateManual', { ref, fields: { Code: cur['Code'], RegType: cur['RegType'], JP_Notes: note } });
+        const i = t.rows.findIndex(x => String(x[idx(t, 'Trans. Ref. Num.')]) === String(ref)); t.rows[i] = res.row;
+      }
+      const lp = Number(o['List Price']), net = Number(o['NetPrice']), disc = lp - net;
+      const items = [];
+      if (!isNaN(lp) && lp > 0 && disc > 0 && !isNaN(net)) {
+        items.push({ qty: 1, desc: $('#iDesc').value, price: lp });
+        items.push({ qty: 1, desc: 'Discount' + (o['Code'] ? ' (' + o['Code'] + ')' : ''), price: -disc });
+      } else items.push({ qty: 1, desc: $('#iDesc').value, price: !isNaN(net) && net !== 0 ? net : Number(o['Registrant Fees']) || 0 });
+      const doc = buildInvoicePdf({
+        number: num, date: $('#iDate').value, name: o['First Name'] + ' ' + o['Last Name'], company: o['Company'], address: $('#iAddr').value,
+        country: o['Country (Billing)'] || o['Country'], email: o['Email'], items, paid: /paid/i.test(String(o['Status']))
+      });
+      const safe = (o['First Name'] + '-' + o['Last Name']).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      doc.save('STEP-NY-Invoice-' + num + '-' + safe + '.pdf');
+      $('#iNum').value = num; toast('Invoice #' + num + ' downloaded'); render();
+    } catch (e) { $('#iMsg').textContent = e.message; }
+    $('#iGo').disabled = false;
+  };
+}
+
+/* ======== Import ======== */
+let pending = null;
+function vImport(m) {
+  m.innerHTML = `<div class="card"><h2>Import the ClubExpress export</h2>
+    <p class="muted">Pick the CSV. Nothing is written until you press Import. New registrations are added, changed ones are updated, and your Code, RegType and JP_Notes are never touched.</p>
+    <div class="bar"><input type="file" id="csv" accept=".csv,text/csv"><button class="btn alt" id="prev" disabled>Preview</button><button class="btn" id="go" disabled>Import</button></div>
+    <div id="impOut"></div></div>
+    <div class="card"><h2>Import history</h2>${tableHtml(D.log.headers, D.log.rows.slice().reverse().slice(0, 15), true)}</div>`;
+  $('#csv').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    pending = { name: f.name, rows: csvToObjects(await f.text()) };
+    $('#impOut').innerHTML = `<p>${pending.rows.length} registrations in <b>${esc(f.name)}</b>.</p>`;
+    $('#prev').disabled = false; $('#go').disabled = true;
+  };
+  $('#prev').onclick = () => runImport(true);
+  $('#go').onclick = () => runImport(false);
+}
+async function runImport(dry) {
+  $('#prev').disabled = true; $('#go').disabled = true; $('#impOut').innerHTML = '<p class="muted">Working...</p>';
+  try {
+    const s = await api('import', { rows: pending.rows, fileName: pending.name, dryRun: dry });
+    let h = `<p><b>${dry ? 'Preview' : 'Done'}:</b> ${s.added} new, ${s.updated} updated, ${s.unchanged} unchanged${s.dupesInFile ? `, ${s.dupesInFile} repeated rows in the file` : ''}.</p>`;
+    if (s.newPeople.length) h += `<p><b>New:</b> ${s.newPeople.map(esc).join('; ')}</p>`;
+    if (s.sampleChanges.length) h += '<p><b>Changes</b></p>' + tableHtml(['Ref', 'Field', 'From', 'To'], s.sampleChanges.map(c => [c.ref, c.field, c.from, c.to]), true);
+    if (s.regTypes) { h += `<p>RegType filled in for ${s.regTypes.filled} people.</p>`; if (s.regTypes.unknown.length) h += `<p class="err"><b>Left blank, code not in the Codes tab or no default RegType:</b> ${s.regTypes.unknown.map(esc).join(', ')}</p>`; }
+    if (s.missing.length) h += `<p class="err"><b>In the sheet but not in this file (possible cancels):</b> ${s.missing.map(esc).join(', ')}</p>`;
+    $('#impOut').innerHTML = h;
+    if (dry) { $('#go').disabled = false; $('#prev').disabled = false; }
+    else { toast('Import complete'); pending = null; await load(); }
+  } catch (e) { $('#impOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; $('#prev').disabled = false; }
+}
+
+/* ======== generic table ======== */
+function tableHtml(headers, rows, plain) {
+  if (!rows.length) return '<p class="muted">Nothing here yet.</p>';
+  return `<div class="${plain ? '' : 'scroll'}" style="overflow:auto"><table><thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(r => '<tr>' + r.map(c => `<td>${esc(String(c).replace(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}$/, '$1 $2'))}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function vTable(title, t) {
+  $('#main').innerHTML = `<div class="card"><h2>${title}</h2><p class="muted">Edit this one in the Google Sheet. It shows here as soon as you press Refresh.</p>${tableHtml(t.headers, t.rows)}</div>`;
+}
+
+/* ======== Sponsors ======== */
+async function vSponsors(m) {
+  m.innerHTML = '<p class="muted">Loading sponsors...</p>';
+  try {
+    if (!sponsors) sponsors = await api('sponsors');
+    const h = sponsors.headers;
+    const passes = sponsors.rows.reduce((a, r) => a + (parseInt(r[h.indexOf('Passes')], 10) || 0), 0);
+    const regs = reg().rows.filter(r => String(r[idx(reg(), 'RegType')]).toUpperCase() === 'SPONSOR').length;
+    m.innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="stat s-b"><b>${sponsors.rows.length}</b><span>Confirmed sponsors</span></div>
+      <div class="stat s-b"><b>${passes}</b><span>Passes included</span></div><div class="stat s-b"><b>${regs}</b><span>Registered as SPONSOR</span></div></div>
+      <div class="card"><h2>2027 Confirmed Sponsors</h2><p class="muted">From the "2027 Confirmed Sponsors" sheet. <a href="#" id="rs">Reload</a></p>${tableHtml(h, sponsors.rows)}</div>`;
+    $('#rs').onclick = e => { e.preventDefault(); sponsors = null; render(); };
+  } catch (e) { m.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+/* ======== Last year / this year ======== */
+function vLastYear(m) {
+  const L = D.last2026, t = reg();
+  if (!L.rows.length) { m.innerHTML = '<div class="card"><h2>Last year</h2><p class="muted">The "2026 Attendees" tab is empty. Once it is loaded, this page shows who came last year and has not registered yet, and who is new this year.</p></div>'; return; }
+  const em = r => String(r[idx(t, 'Email')]).toLowerCase();
+  const now = new Set(t.rows.map(em));
+  const last = new Set(L.rows.map(r => String(r[L.headers.indexOf('Email')]).toLowerCase()));
+  const notYet = L.rows.filter(r => !now.has(String(r[L.headers.indexOf('Email')]).toLowerCase()));
+  const isNew = t.rows.filter(r => !last.has(em(r)));
+  m.innerHTML = `<div class="grid" style="margin-bottom:14px"><div class="stat"><b>${notYet.length}</b><span>Came in 2026, not registered yet</span></div><div class="stat"><b>${isNew.length}</b><span>New this year</span></div></div>
+    <div class="card"><h2>Came in 2026, not registered yet</h2>${tableHtml(L.headers, notYet)}</div>
+    <div class="card"><h2>New this year</h2>${tableHtml(['Name', 'Company', 'Email'], isNew.map(r => [r[idx(t, 'First Name')] + ' ' + r[idx(t, 'Last Name')], r[idx(t, 'Company')], r[idx(t, 'Email')]]))}</div>`;
+}
+
+/* ======== Codes & Pricing ======== */
+function vCodes(m) {
+  const p = D.pricing; const cut = String(p[1][1]).slice(0, 10);
+  m.innerHTML = `<div class="card"><h2>Pricing</h2>
+    <div class="bar"><label>Early bird ends (last day) <input type="date" id="pc" value="${esc(cut)}"></label></div>
+    <table id="pt" style="max-width:460px"><thead><tr><th></th><th>STEP Members</th><th>Non-members</th></tr></thead><tbody>
+      <tr><td>Early bird</td><td><input id="p1" type="number" value="${esc(p[4][1])}"></td><td><input id="p2" type="number" value="${esc(p[4][2])}"></td></tr>
+      <tr><td>Regular</td><td><input id="p3" type="number" value="${esc(p[5][1])}"></td><td><input id="p4" type="number" value="${esc(p[5][2])}"></td></tr></tbody></table>
+    <p><button class="btn" id="sp">Save pricing</button></p></div>
+    <div class="card"><h2>Discount codes</h2><p class="muted">Percent: Value 50 means 50% off the fee. Flat: Value is dollars off. A fully comped code is Percent 100.</p>
+    <table id="ct"><thead><tr><th>Code</th><th>Description</th><th>Type</th><th>Value</th><th>Default RegType</th><th>Notes</th></tr></thead><tbody></tbody></table>
+    <p><button class="btn alt" id="addc">Add code</button> <button class="btn" id="sc">Save codes</button></p></div>`;
+  const body = $('#ct tbody');
+  const addRow = (r = ['', '', 'Percent', '', '', '']) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td data-label="Code"><input value="${esc(r[0])}" style="width:150px"></td><td data-label="Description"><input value="${esc(r[1])}"></td>
+      <td data-label="Type"><select><option ${r[2] !== 'Flat' ? 'selected' : ''}>Percent</option><option ${r[2] === 'Flat' ? 'selected' : ''}>Flat</option></select></td>
+      <td data-label="Value"><input type="number" value="${esc(r[3])}" style="width:80px"></td>
+      <td data-label="Default RegType"><select><option value=""></option>${['REGISTRANT', 'SPONSOR', 'SPEAKER', 'SPECIAL'].map(x => `<option ${r[4] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td><td data-label="Notes"><input value="${esc(r[5])}"></td>`;
+    body.appendChild(tr);
+  };
+  D.codes.rows.forEach(addRow); if (!D.codes.rows.length) addRow();
+  $('#addc').onclick = () => addRow();
+  $('#sc').onclick = async () => {
+    const rows = [...body.querySelectorAll('tr')].map(tr => [...tr.querySelectorAll('input,select')].map(i => i.value));
+    try { const r = await api('saveCodes', { rows }); const u = r.regTypes && r.regTypes.unknown.length; toast('Codes saved. RegType filled for ' + (r.regTypes ? r.regTypes.filled : 0) + (u ? '. Left blank, unknown code: ' + r.regTypes.unknown.join(', ') : ''), u ? 7000 : 2500); await load(); } catch (e) { toast(e.message, 4000); }
+  };
+  $('#sp').onclick = async () => {
+    try { await api('savePricing', { cutoff: $('#pc').value, prices: { earlyMember: $('#p1').value, earlyNon: $('#p2').value, regMember: $('#p3').value, regNon: $('#p4').value } }); toast('Pricing saved'); await load(); }
+    catch (e) { toast(e.message, 4000); }
+  };
+}
+
+/* ======== Badges (hand-off to the badge program) ======== */
+function badgeBanner(t, r) {
+  const reg = String(r[idx(t, 'RegType')] || 'REGISTRANT').toUpperCase(), code = String(r[idx(t, 'Code')] || '').toUpperCase();
+  if (reg === 'SPEAKER') return 'speaker';
+  if (reg === 'SPONSOR') return code.indexOf('BOOTH') >= 0 ? 'boothsponsor' : 'sponsor';
+  return 'attendee';   // REGISTRANT and SPECIAL
+}
+function badgeRows(t) {
+  // columns the badge program reads: First Name, Last Name, Middle Initial, Company, Banner, Logo (image file names in its banners folder)
+  return t.rows.filter(r => String(r[idx(t, 'Status')]) === 'Paid').map(r => ({ r, row: [r[idx(t, 'First Name')], r[idx(t, 'Last Name')], r[idx(t, 'Middle Initial')], r[idx(t, 'Company')], badgeBanner(t, r), 'stepny'] }));
+}
+const BADGE_COLS = ['First Name', 'Last Name', 'Middle Initial', 'Company', 'Banner', 'Logo'];
+function vBadges(m) {
+  const t = reg(); const rows = badgeRows(t).map(x => x.row);
+  m.innerHTML = `<div class="card"><h2>Badge list</h2><p class="muted">Download the paid attendees as a CSV and drop it into the badge program. Banner is picked from RegType (attendee, speaker, sponsor, boothsponsor) and Logo is stepny. ${rows.length} badges.</p>
+    <button class="btn" id="dl">Download badges.csv</button></div>
+    <div class="card">${tableHtml(BADGE_COLS, rows)}</div>`;
+  $('#dl').onclick = () => {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = [BADGE_COLS.map(q).join(',')].concat(rows.map(r => r.map(q).join(','))).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'IEPI 2027 badges.csv'; a.click();
+  };
+}
+</script>
+</body>
+</html>
